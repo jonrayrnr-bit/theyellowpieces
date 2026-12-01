@@ -174,7 +174,7 @@ insert into public.colors (slug, name, meaning, hex, sort) values
   ('green',  'Green',  'Family stories and reflections', '#8FD18A', 3),
   ('red',    'Red',    'Passion, love and relationships', '#F28B82', 4),
   ('orange', 'Orange', 'Other kinds of pieces', '#F7B267', 5),
-  ('purple', 'Purple', 'Other kinds of pieces', '#C3A3E6', 6),
+  ('purple', 'Purple', 'Philosophical musings, existence and meditations', '#C3A3E6', 6),
   ('gray',   'Gray',   'Rough drafts and works in progress', '#BDBDBD', 7);
 
 insert into public.sources (slug, name, description, sort) values
