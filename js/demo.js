@@ -16,7 +16,7 @@ export const demoSeed = {
     { slug: 'green', name: 'Green', meaning: 'Family stories and reflections', hex: '#8FD18A', sort: 3 },
     { slug: 'red', name: 'Red', meaning: 'Passion, love and relationships', hex: '#F28B82', sort: 4 },
     { slug: 'orange', name: 'Orange', meaning: 'Other kinds of pieces', hex: '#F7B267', sort: 5 },
-    { slug: 'purple', name: 'Purple', meaning: 'Other kinds of pieces', hex: '#C3A3E6', sort: 6 },
+    { slug: 'purple', name: 'Purple', meaning: 'Philosophical musings, existence and meditations', hex: '#C3A3E6', sort: 6 },
     { slug: 'gray', name: 'Gray', meaning: 'Rough drafts and works in progress', hex: '#BDBDBD', sort: 7 },
   ],
   sources: [
