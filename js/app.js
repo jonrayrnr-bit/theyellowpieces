@@ -20,6 +20,8 @@ const KINDS = {
 // Sections kept out of sight until there is something in them (their pieces still work if someone has the link).
 const HIDDEN = new Set(['story', 'humor']);
 const UNDER_CONSTRUCTION = new Set(['sketch']);
+// Homepage "Trending" block is hidden until there is real traffic. Set to true to bring it back.
+const SHOW_TRENDING = false;
 const kindBySlug = (slug) => Object.keys(KINDS).find((k) => KINDS[k].slug === slug);
 
 // ---------- helpers ----------
@@ -233,7 +235,7 @@ async function viewHome() {
       <div id="pick"></div>
     </section>` : ''}
 
-    ${trending.length ? `<section aria-labelledby="trend-h"><div class="sec-head"><div><p class="kicker">Trending</p><h2 class="section-title" id="trend-h">Join the conversation</h2></div>
+    ${SHOW_TRENDING && trending.length ? `<section aria-labelledby="trend-h"><div class="sec-head"><div><p class="kicker">Trending</p><h2 class="section-title" id="trend-h">Join the conversation</h2></div>
       <p class="sec-blurb">See what's being said: the pieces drawing the most replies this week.</p></div>
       <ol class="trend">${trending.map((p, i) => `<li><a href="#/p/${esc(p.id)}">
         ${visualHtml(p) ? `<span class="trend-vis">${visualHtml(p)}</span>` : ''}
