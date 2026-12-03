@@ -265,6 +265,13 @@ async function viewHome() {
     ${await row('line', 'Lines and quips')}
     ${await row('photo', 'Pictures along the way')}
 
+    <section aria-labelledby="sec-sketch"><div class="sec-head"><div><p class="kicker">${esc(KINDS.sketch.name)}</p><h2 class="section-title" id="sec-sketch">Works in progress</h2></div>
+      <a class="sec-all" href="#/${KINDS.sketch.slug}">All sketches →</a></div>
+      <div class="yoga-loops">
+        <figure><a href="#/${KINDS.sketch.slug}"><img src="img/rabbit-yoga/solo-poster.jpg" alt="A colored-pencil rabbit does slow yoga poses on a mat in a garden." loading="lazy" decoding="async" style="display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover"></a><figcaption>Rabbit Yoga: the solo practice</figcaption></figure>
+        <figure><a href="#/${KINDS.sketch.slug}"><img src="img/rabbit-yoga/class-poster.jpg" alt="The same rabbit leads a class of six bunnies on colored mats, who try to follow along." loading="lazy" decoding="async" style="display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover"></a><figcaption>Rabbit Yoga: the class</figcaption></figure>
+      </div></section>
+
     <section><div class="learn-teaser"><div><p class="kicker">Coming soon</p><h2 class="section-title">Writer's Corner</h2>
       <p>Work on your writing with these free lessons. Pieces with worksheets, prompts and further reading, and the writer's own take, unlocked once enough readers weigh in.</p></div>
       <a class="btn-ghost" href="#/learn">Take a look →</a></div></section>
