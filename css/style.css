@@ -401,7 +401,12 @@ mark.hlw { --hlc: var(--hl-yellow); background: linear-gradient(104deg, transpar
 @media (max-width: 420px) { .rx-pop { left: auto; right: -40px; } }
 @media (prefers-reduced-motion: reduce) { .rx-pop button span { transition: none; } }
 
-/* Sketches: under-construction page with teaser stills */
+/* Sketches: Rabbit Yoga video first, then the under-construction Coming Soon section */
+.rabbit-yoga { margin-bottom: 56px; }
+.video-wrap { position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; max-width: 960px; border-radius: var(--radius); background: #1d2127; }
+.video-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.soon-lede { margin-bottom: 22px; }
+.stills-label { margin: 0 0 14px; }
 .stills { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
 .stills figure { margin: 0; background: var(--surface); border-radius: var(--radius); overflow: hidden; }
 .stills img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: #1d2127; }

@@ -381,12 +381,19 @@ function viewSketches() {
   ];
   main.innerHTML = `
     <header class="page-head">
-      <p class="kicker">Under construction</p>
       <h1>${esc(k.name)}</h1>
-      <p class="lede">This corner is still being built. Hard hats on. Pieces still in progress will land here soon, with room for your notes and feedback.</p>
+      <p class="lede">${esc(k.blurb)}</p>
     </header>
+    <section class="rabbit-yoga" aria-labelledby="yoga-h">
+      <div class="sec-head"><div><p class="kicker">Animated sketch</p><h2 class="section-title" id="yoga-h">Rabbit Yoga</h2></div></div>
+      <div class="video-wrap">
+        <iframe src="https://www.youtube-nocookie.com/embed/GgTwEouTLkU?rel=0&modestbranding=1" title="Rabbit Yoga" allow="accelerometer; encrypted-media; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      </div>
+    </section>
     <section class="construction" aria-labelledby="soon-h">
-      <div class="sec-head"><div><p class="kicker">A peek ahead</p><h2 class="section-title" id="soon-h">Stills from the Lil JP series</h2></div></div>
+      <div class="sec-head"><div><p class="kicker">Coming soon</p><h2 class="section-title" id="soon-h">Under construction</h2></div></div>
+      <p class="lede soon-lede">This corner is still being built. Hard hats on. Pieces still in progress will land here soon, with room for your notes and feedback.</p>
+      <p class="kicker stills-label">A peek ahead: stills from the Lil JP series</p>
       <ul class="stills">${stills.map(([src, alt]) => `
         <li><figure><img src="${src}" alt="${esc(alt)}" loading="lazy" decoding="async"><figcaption><span class="soon-tag">Coming Soon…</span> Lil JP</figcaption></figure></li>`).join('')}
       </ul>
