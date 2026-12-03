@@ -1,6 +1,6 @@
 // Keeps the app shell available offline so it opens like an installed app.
 // List data always comes fresh from the network.
-const CACHE = 'yp-shell-v27';
+const CACHE = 'yp-shell-v28';
 const SHELL = ['./', 'index.html', 'css/style.css', 'js/app.js', 'js/data.js', 'js/demo.js', 'js/config.js', 'js/card.js',
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 
@@ -14,6 +14,7 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  if (url.pathname.endsWith('.mp4')) return; // big video: let the browser stream it, don't cache
   // Network first, so updates show up right away; fall back to the cache offline.
   e.respondWith(fetch(e.request).then((res) => {
     const copy = res.clone();

@@ -386,6 +386,11 @@ function viewSketches() {
     </header>
     <section class="rabbit-yoga" aria-labelledby="yoga-h">
       <div class="sec-head"><div><p class="kicker">Animated sketch</p><h2 class="section-title" id="yoga-h">Rabbit Yoga</h2></div></div>
+      <div class="yoga-loops">
+        <figure><video data-loop muted loop playsinline preload="metadata" poster="img/rabbit-yoga/solo-poster.jpg" aria-label="A colored-pencil rabbit does slow yoga poses on a mat in a garden."><source src="img/rabbit-yoga/solo.mp4" type="video/mp4"></video><figcaption>The solo practice</figcaption></figure>
+        <figure><video data-loop muted loop playsinline preload="metadata" poster="img/rabbit-yoga/class-poster.jpg" aria-label="The same rabbit leads a class of six bunnies on colored mats, who try to follow along."><source src="img/rabbit-yoga/class.mp4" type="video/mp4"></video><figcaption>The class</figcaption></figure>
+      </div>
+      <p class="kicker yoga-watch">Watch the whole class</p>
       <div class="video-wrap">
         <iframe src="https://www.youtube-nocookie.com/embed/GgTwEouTLkU?rel=0&modestbranding=1" title="Rabbit Yoga" allow="accelerometer; encrypted-media; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
       </div>
@@ -398,6 +403,22 @@ function viewSketches() {
         <li><figure><img src="${src}" alt="${esc(alt)}" loading="lazy" decoding="async"><figcaption><span class="soon-tag">Coming Soon…</span> Lil JP</figcaption></figure></li>`).join('')}
       </ul>
     </section>`;
+  autoplayLoops();
+}
+
+// Muted loops play while on screen and pause off screen; with reduced motion they wait for a tap.
+function autoplayLoops() {
+  const vids = [...main.querySelectorAll('video[data-loop]')];
+  if (!vids.length) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
+    vids.forEach((v) => { v.controls = true; });
+    return;
+  }
+  const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+    if (e.isIntersecting) e.target.play().catch(() => { e.target.controls = true; });
+    else e.target.pause();
+  }), { threshold: 0.25 });
+  vids.forEach((v) => io.observe(v));
 }
 
 async function viewColor(slug) {
