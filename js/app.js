@@ -224,6 +224,8 @@ async function viewHome() {
   main.innerHTML = `<div class="home">
     <section class="intro"><p class="intro-line"><b>Highlight the best words in your life.</b> Great lines, words of wisdom, and the stories behind them: the pieces worth passing down.</p></section>
 
+    ${await row('quote', 'Lines worth passing down')}
+
     ${feat.length ? `<section aria-labelledby="feat-h"><div class="sec-head"><div><p class="kicker">Featured</p><h2 class="section-title" id="feat-h">Yellow pieces to start with</h2></div>
       <p class="sec-blurb">Lines and stories from life. Read one, then take a side.</p></div>
       <div class="featured">${tile(feat[0], true)}${feat.length > 1 ? `<div class="featured-side">${feat.slice(1).map((p) => tile(p, false)).join('')}</div>` : ''}</div>
@@ -261,7 +263,6 @@ async function viewHome() {
       <p>A family motto, something a grandparent said, words that came in handy at a surprising time. Share it, and tell us who said it and why it stuck.</p></div>
       <div class="band-actions"><a class="btn-dark" href="#/share/quote">Share a quote</a><a class="btn-ghost" href="#/share/piece">Share a piece</a></div></div></section>
 
-    ${await row('quote', 'Lines worth passing down')}
     ${await row('piece', 'Prose and pieces')}
     ${await row('poem', 'Poems and songs')}
     ${await row('line', 'Lines and quips')}
