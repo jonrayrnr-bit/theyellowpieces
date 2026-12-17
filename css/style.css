@@ -429,3 +429,5 @@ mark.hlw { --hlc: var(--hl-yellow); background: linear-gradient(104deg, transpar
 .passage .passage-text { color: #F3EEDC; white-space: normal; }
 .passage .passage-text p { margin: 0 0 18px; font: 1.25rem/1.65 var(--serif); }
 .passage .hint { color: #CFC6DB; }
+.more { display: flex; justify-content: center; margin: 28px 0 8px; }
+.paged > .grid + .grid { margin-top: 18px; }

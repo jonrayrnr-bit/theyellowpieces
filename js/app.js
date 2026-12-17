@@ -190,6 +190,31 @@ async function colorStrip(active) {
   </nav>`;
 }
 
+// Paged grid: shows `size` cards and a "Load more" button while more exist.
+const pagers = new Map(); let pagerSeq = 0;
+async function pagedCards(fetchPage, empty, size = 24) {
+  const first = await fetchPage(0, size + 1);
+  const html = await cards(first.slice(0, size), empty);
+  if (first.length <= size) return html;
+  const id = 'pg' + (++pagerSeq);
+  pagers.set(id, { fetchPage, size, offset: size, empty });
+  return `<div class="paged" data-pg="${id}">${html}<div class="more"><button class="btn btn-ghost" type="button" data-more="${id}">Load more</button></div></div>`;
+}
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-more]');
+  if (!b) return;
+  const st = pagers.get(b.dataset.more), box = b.closest('.paged');
+  if (!st || !box) return;
+  b.disabled = true; b.textContent = 'Loading…';
+  try {
+    const rows = await st.fetchPage(st.offset, st.size + 1);
+    st.offset += st.size;
+    box.querySelector('.more').insertAdjacentHTML('beforebegin', await cards(rows.slice(0, st.size), st.empty));
+    if (rows.length <= st.size) { box.querySelector('.more').remove(); pagers.delete(b.dataset.more); }
+    else { b.disabled = false; b.textContent = 'Load more'; }
+  } catch (err) { b.disabled = false; b.textContent = 'Couldn\'t load. Try again'; }
+});
+
 // ---------- views ----------
 let pickTimer = null;
 function stopPickTimer() { if (pickTimer) { clearInterval(pickTimer); pickTimer = null; } }
@@ -371,7 +396,6 @@ async function viewSection(kind) {
   const k = KINDS[kind];
   const sort = params().get('sort') || 'new';
   document.title = `${k.name} · The Yellow Pieces`;
-  const list = await db.feed({ kind, sort, limit: 60 });
   const tab = (s, label) => `<a href="#/${k.slug}?sort=${s}" ${sort === s ? 'aria-current="page"' : ''}>${label}</a>`;
   main.innerHTML = `
     <header class="page-head">
@@ -380,7 +404,7 @@ async function viewSection(kind) {
       <div class="head-row"><nav class="tabs" aria-label="Sort">${tab('new', 'Newest')}${tab('hot', 'Trending')}${tab('top', 'Most stuck')}</nav>
         <a class="btn" href="#/share/${kind}">${esc(k.cta)}</a></div>
     </header>
-    ${await cards(list)}`;
+    ${await pagedCards((o, n) => db.feed({ kind, sort, offset: o, limit: n }))}`;
 }
 
 function viewSketches() {
@@ -439,14 +463,13 @@ async function viewColor(slug) {
   const c = cs.find((x) => x.slug === slug);
   if (!c) { main.innerHTML = `<p class="empty">No such color.</p>`; return; }
   document.title = `${c.name} · The Yellow Pieces`;
-  const list = await db.feed({ color: slug, sort: 'new', limit: 60 });
   main.innerHTML = `
     <header class="page-head">
       <h1><span class="hl" style="--hlc:${esc(c.hex)}">${esc(c.name)}</span> pieces</h1>
       <p class="lede">${esc(c.meaning)}. Marked by the writer or highlighted by readers.</p>
     </header>
     ${await colorStrip(slug)}
-    ${await cards(list, 'Nothing highlighted this color yet.')}`;
+    ${await pagedCards((o, n) => db.feed({ color: slug, sort: 'new', offset: o, limit: n }), 'Nothing highlighted this color yet.')}`;
 }
 
 async function viewPiece(id) {
@@ -766,7 +789,7 @@ async function viewProfile(username) {
   if (!prof) { main.innerHTML = `<p class="empty">No one here by that name.</p>`; return; }
   const me = await db.myProfile();
   const isMe = me && me.id === prof.id;
-  const [list, drafts] = await Promise.all([db.feed({ authorId: prof.id, includePrivate: isMe, limit: 60 }), isMe ? db.drafts() : []]);
+  const drafts = isMe ? await db.drafts() : [];
   document.title = `@${prof.username} · The Yellow Pieces`;
   main.innerHTML = `
     <header class="page-head"><h1>@${esc(prof.username)}</h1>
@@ -774,7 +797,7 @@ async function viewProfile(username) {
         : prof.bio ? `<p class="lede">${esc(prof.bio)}</p>` : ''}
     </header>
     ${isMe && drafts.length ? `<section><h2 class="section-title">Your drafts</h2>${await cards(drafts)}</section>` : ''}
-    <section><h2 class="section-title">Shared pieces</h2>${await cards(list, 'Nothing shared yet.')}</section>`;
+    <section><h2 class="section-title">Shared pieces</h2>${await pagedCards((o, n) => db.feed({ authorId: prof.id, includePrivate: isMe, offset: o, limit: n }), 'Nothing shared yet.')}</section>`;
   const bf = document.getElementById('bio-form');
   if (bf) bf.onsubmit = async (e) => { e.preventDefault(); await db.updateBio(bf.querySelector('textarea').value.trim()); toast('Saved'); };
 }
@@ -787,7 +810,7 @@ async function viewSearch() {
       <form class="search" id="search-form" role="search"><label class="sr-only" for="q">Search words, titles and who said it</label>
         <input id="q" type="search" value="${esc(q)}" placeholder="grandmother, porch, river…"><button class="btn" type="submit">Search</button></form>
     </header>
-    <div id="results">${q ? await cards(await db.feed({ q, limit: 60 }), 'Nothing matched.') : ''}</div>`;
+    <div id="results">${q ? await pagedCards((o, n) => db.feed({ q, offset: o, limit: n }), 'Nothing matched.') : ''}</div>`;
   document.getElementById('search-form').onsubmit = (e) => { e.preventDefault(); go('#/search?q=' + encodeURIComponent(document.getElementById('q').value.trim())); };
 }
 

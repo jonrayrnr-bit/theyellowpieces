@@ -110,7 +110,7 @@ function hotScore(p) {
   return (p.stuck_count + 2 * (p.comment_count || 0) + 1) / Math.pow(hours + 2, 1.2);
 }
 // color: pieces the author marked with that color OR that readers highlighted with it.
-export async function feed({ kind, color, authorId, sort = 'new', q, limit = 30, includePrivate = false } = {}) {
+export async function feed({ kind, color, authorId, sort = 'new', q, limit = 30, offset = 0, includePrivate = false } = {}) {
   let rows;
   if (mode === 'demo') {
     rows = demo.pieces.filter((p) => p.status !== 'draft' && (includePrivate || (p.visibility || 'public') === 'public'));
@@ -136,13 +136,14 @@ export async function feed({ kind, color, authorId, sort = 'new', q, limit = 30,
       const s = q.replace(/[%_,()]/g, '');
       query = query.or(`title.ilike.%${s}%,body.ilike.%${s}%,said_by.ilike.%${s}%`);
     }
-    query = sort === 'top' ? query.order('stuck_count', { ascending: false }) : query.order('created_at', { ascending: false });
-    rows = check(await query.limit(sort === 'hot' ? 200 : limit));
+    query = sort === 'top' ? query.order('stuck_count', { ascending: false }).order('created_at', { ascending: false }) : query.order('created_at', { ascending: false });
+    // 'hot' is ranked here in the browser, so it pulls a pool first; 'new' and 'top' page on the server.
+    rows = check(sort === 'hot' ? await query.limit(Math.max(200, offset + limit)) : await query.range(offset, offset + limit - 1));
   }
   if (sort === 'hot') rows.sort((a, b) => hotScore(b) - hotScore(a));
   else if (sort === 'top') rows.sort((a, b) => b.stuck_count - a.stuck_count);
   else rows.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-  return rows.slice(0, limit);
+  return (mode === 'demo' || sort === 'hot') ? rows.slice(offset, offset + limit) : rows;
 }
 export async function drafts() {
   const u = await currentUser();
