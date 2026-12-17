@@ -898,10 +898,16 @@ async function viewAdmin() {
   if (!(await needProfile())) return;
   if (!(await db.isAdmin())) { main.innerHTML = `<p class="empty">This page is for site admins.</p>`; return; }
   document.title = 'Site admin · The Yellow Pieces';
-  const recent = await db.feed({ sort: 'new', limit: 300, includePrivate: true });
+  // Load every piece (300 at a time, up to 3,000) so the list, pickers and duplicate checks all see the whole site.
+  const recent = [];
+  for (let off = 0; off < 3000; off += 300) {
+    const page = await db.feed({ sort: 'new', offset: off, limit: 300, includePrivate: true });
+    recent.push(...page);
+    if (page.length < 300) break;
+  }
   const pairList = await db.pairs({ includeInactive: true });
   const opt = (p) => `<option value="${esc(p.id)}">${esc(KINDS[p.kind].name)} · ${esc(excerpt(label(p), 60))}</option>`;
-  const thumb = (p) => p.photo_path ? `<img class="thumb" src="${esc(db.photoUrl(p.photo_path))}" alt="">` : `<span class="thumb" aria-hidden="true"></span>`;
+  const thumb = (p) => p.photo_path ? `<img class="thumb" src="${esc(db.photoUrl(p.photo_path))}" alt="" loading="lazy" decoding="async">` : `<span class="thumb" aria-hidden="true"></span>`;
   main.innerHTML = `<div class="admin-grid">
     <header class="page-head"><h1>Site admin</h1><p class="lede">Add pictures, choose what's featured, and set up the pick-one pairs. Changes show on the site right away.</p></header>
 
@@ -941,7 +947,7 @@ async function viewAdmin() {
       <div id="di-list"></div><div id="di-msg" aria-live="polite"></div>
     </section>
 
-    <section class="paper"><h2 class="section-title">Your pieces</h2><p class="hint">Edit the words or photo of any piece, choose what's featured, or delete old versions. The newest three featured pieces show on the homepage.</p>
+    <section class="paper"><h2 class="section-title">Your pieces</h2><p class="hint">${recent.filter((p) => p.status === 'published').length} on the site. Edit the words or photo of any piece, choose what's featured, or delete old versions. The newest three featured pieces show on the homepage.</p>
       <label for="pl-filter">Find a piece</label><input id="pl-filter" type="search" placeholder="Type a word from the title or text">
       <ul class="admin-list" id="piece-list">${recent.filter((p) => p.status === 'published').map((p) => `<li data-find="${esc((label(p) + ' ' + (p.title || '') + ' ' + (p.body || '')).toLowerCase().slice(0, 400))}">${thumb(p)}
         <span class="what">${esc(excerpt(label(p), 80))}<small>${esc(KINDS[p.kind].name)} · @${esc(p.author?.username)}</small></span>
