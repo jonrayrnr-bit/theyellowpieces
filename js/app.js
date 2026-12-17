@@ -195,10 +195,13 @@ let pickTimer = null;
 function stopPickTimer() { if (pickTimer) { clearInterval(pickTimer); pickTimer = null; } }
 
 async function viewHome() {
-  const [pairList, feat, hot, latest] = await Promise.all([
-    db.pairs(), db.featured(3), db.feed({ sort: 'hot', limit: 40 }), db.feed({ sort: 'new', limit: 80 }),
+  const rowKinds = ['quote', 'piece', 'poem', 'line', 'photo'];
+  const [pairList, feat, hot, ...kindLists] = await Promise.all([
+    db.pairs(), db.featured(3), db.feed({ sort: 'hot', limit: 40 }),
+    ...rowKinds.map((k) => db.feed({ kind: k, sort: 'new', limit: 3 })),
   ]);
-  const of = (kind, n) => latest.filter((p) => p.kind === kind).slice(0, n);
+  const byKind = Object.fromEntries(rowKinds.map((k, i) => [k, kindLists[i]]));
+  const of = (kind, n) => (byKind[kind] || []).slice(0, n);
   const featIds = new Set(feat.map((p) => p.id));
   const trending = hot.filter((p) => !featIds.has(p.id)).slice(0, 4);
   const row = async (kind, title) => {
