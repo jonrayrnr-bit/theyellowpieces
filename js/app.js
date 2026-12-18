@@ -3,6 +3,7 @@ import { BACKDROPS, quoteCardHtml, quoteCardPng } from './card.js';
 import { ABOUT, CONTACT_EMAIL, ANALYTICS_TOKEN } from './config.js';
 
 import { initMusic, musicForPiece, musicForPage } from './music.js';
+import { applyMood, moodNow, isKept, toggleKept, keptIds, paintKeptCount, bindSwipe, unbindSwipe, swipeHintOnce, lineOfTheDay, wallpaperPng } from './extras.js';
 const main = document.getElementById('main');
 const accountEl = document.getElementById('account');
 const banner = document.getElementById('banner');
@@ -224,8 +225,8 @@ function stopPickTimer() { if (pickTimer) { clearInterval(pickTimer); pickTimer 
 
 async function viewHome() {
   const rowKinds = ['quote', 'piece', 'poem', 'line', 'photo'];
-  const [pairList, feat, hot, ...kindLists] = await Promise.all([
-    db.pairs(), db.featured(3), db.feed({ sort: 'hot', limit: 40 }),
+  const [pairList, feat, hot, allQuotes, ...kindLists] = await Promise.all([
+    db.pairs(), db.featured(3), db.feed({ sort: 'hot', limit: 40 }), db.feed({ kind: 'quote', sort: 'new', limit: 300 }),
     ...rowKinds.map((k) => db.feed({ kind: k, sort: 'new', limit: 3 })),
   ]);
   const byKind = Object.fromEntries(rowKinds.map((k, i) => [k, kindLists[i]]));
@@ -252,8 +253,15 @@ async function viewHome() {
         <span class="acts"><span>${p.stuck_count} stuck with it</span><span>${p.comment_count || 0} replies</span></span></span>` : ''}</a>`;
   };
 
+  const lod = lineOfTheDay(allQuotes);
+  const hello = moodNow().hello;
+  const lodHtml = lod ? `<section class="lod" aria-labelledby="lod-h"><a class="lod-vis" href="#/p/${esc(lod.id)}" aria-label="${esc(label(lod))}">${visualHtml(lod) ? `<div class="media-box">${visualHtml(lod)}</div>` : ''}</a>
+      <div class="lod-text"><p class="kicker" id="lod-h">Line of the day</p><p class="lod-sub">${esc(new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }))}</p>
+        <a class="btn" href="#/p/${esc(lod.id)}">Open it</a><p class="hint">Tap ♪ Sound at the top and it comes with its own music.</p></div></section>` : '';
   main.innerHTML = `<div class="home">
-    <section class="intro"><p class="intro-line"><b>Highlight the best words in your life.</b> Great lines, words of wisdom, and the stories behind them: the pieces worth passing down.</p></section>
+    <section class="intro"><p class="kicker intro-hello">${esc(hello)}</p><p class="intro-line"><b>Highlight the best words in your life.</b> Great lines, words of wisdom, and the stories behind them: the pieces worth passing down.</p></section>
+
+    ${lodHtml}
 
     ${await row('quote', 'Lines worth passing down')}
 
@@ -494,12 +502,19 @@ async function nextPieceId(p) {
   } catch { return null; }
 }
 
+// The path a visitor has taken through pieces, so a right swipe can go back one.
+const trail = []; let trailPos = -1;
+function noteVisit(id) {
+  if (trail[trailPos - 1] === id) trailPos--;
+  else if (trail[trailPos] !== id) { trail.length = trailPos + 1; trail.push(id); trailPos = trail.length - 1; }
+}
 async function viewPiece(id) {
   const p = await db.getPiece(id);
   if (!p) { main.innerHTML = `<p class="empty">That piece isn't here. It may be private or deleted.</p>`; return; }
   const [st, , user, comments, hl, cs, admin] = await Promise.all([db.myStuck([p.id]), loadReactions([p.id]), db.currentUser(), db.comments(p.id), db.highlightsFor(p.id), db.colors(), db.isAdmin()]);
   const mine = user && user.id === p.author_id;
   const k = KINDS[p.kind];
+  noteVisit(p.id);
   document.title = `${plain(p.title) || excerpt(p.body, 40) || 'A picture'} · The Yellow Pieces`;
   let content;
   if (p.kind === 'quote' && p.photo_has_text) {
@@ -533,6 +548,8 @@ async function viewPiece(id) {
       <div class="actions">
         ${stuckBtn(p, st.has(p.id))}${rxHtml(p.id)}
         ${p.kind === 'quote' && !p.photo_has_text ? `<button class="btn-ghost" data-download>Save as image</button>` : ''}
+        <button class="btn-ghost" data-keep aria-pressed="${isKept(p.id)}">${isKept(p.id) ? '♥ Kept' : '♡ Keep this'}</button>
+        ${p.kind === 'quote' ? `<button class="btn-ghost" data-wallpaper>Phone wallpaper</button>` : ''}
         <button class="btn-ghost" data-share>Share</button>
         ${mine && p.status === 'draft' ? `<button class="btn-ghost" data-publish>Publish</button>` : ''}
         ${admin ? `<a class="btn" href="#/edit/${esc(p.id)}">Edit</a>` : ''}
@@ -561,11 +578,32 @@ async function viewPiece(id) {
   if (p.image_svg) setPieceBg(p.image_svg);
   musicForPiece(p);
   const more = main.querySelector('[data-more]');
-  if (more) more.onclick = async () => {
-    more.disabled = true;
+  const goNext = async () => {
+    if (more) more.disabled = true;
     const nid = await nextPieceId(p);
-    more.disabled = false;
+    if (more) more.disabled = false;
     if (nid) { location.hash = `#/p/${nid}`; window.scrollTo({ top: 0 }); } else toast('That\'s all for now');
+  };
+  if (more) more.onclick = goNext;
+  const goBack = () => { if (trailPos > 0) { location.hash = `#/p/${trail[trailPos - 1]}`; window.scrollTo({ top: 0 }); } };
+  bindSwipe(main, { next: goNext, prev: goBack });
+  swipeHintOnce(toast);
+  const keep = main.querySelector('[data-keep]');
+  if (keep) keep.onclick = () => {
+    const on = toggleKept(p.id);
+    keep.setAttribute('aria-pressed', String(on)); keep.textContent = on ? '♥ Kept' : '♡ Keep this';
+    toast(on ? 'Kept. Find it under ♥ Kept at the top.' : 'Removed from Kept');
+  };
+  const wp = main.querySelector('[data-wallpaper]');
+  if (wp) wp.onclick = async () => {
+    wp.disabled = true; const was = wp.textContent; wp.textContent = 'Making it…';
+    try {
+      const blob = await wallpaperPng(p, db.photoUrl(p.photo_path));
+      const file = new File([blob], 'yellow-piece-wallpaper.png', { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch {} }
+      else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+    } catch { toast('Couldn\'t make the wallpaper from this one. Try "Save as image" instead.'); }
+    wp.disabled = false; wp.textContent = was;
   };
   main.querySelector('[data-share]').onclick = async () => {
     const url = location.href;
@@ -762,6 +800,14 @@ async function viewShare(kind) {
 }
 
 // ---------- other pages ----------
+async function viewKept() {
+  document.title = 'Kept · The Yellow Pieces';
+  const ids = keptIds();
+  const list = (await Promise.all(ids.map((id) => db.getPiece(id).catch(() => null)))).filter(Boolean);
+  main.innerHTML = `<header class="page-head"><h1>Kept</h1><p class="lede">Your saved yellow pieces. They live on this device only; nobody else sees them.</p></header>
+    ${list.length ? await cards(list, '') : `<p class="empty">Nothing kept yet. Tap “♡ Keep this” on a piece you want to come back to.</p>`}`;
+}
+
 function viewAbout() {
   document.title = 'What is a yellow piece? · The Yellow Pieces';
   main.innerHTML = `
@@ -1326,6 +1372,7 @@ async function route() {
   const parts = path.split('/').filter(Boolean);
   document.title = 'The Yellow Pieces';
   stopPickTimer();
+  unbindSwipe();
   clearPieceBg();
   document.querySelectorAll('.cats [data-nav]').forEach((a) => a.toggleAttribute('aria-current', a.dataset.nav === (parts[0] || '')));
   main.setAttribute('aria-busy', 'true');
@@ -1339,6 +1386,7 @@ async function route() {
     else if (parts[0] === 'color' && parts[1]) await viewColor(decodeURIComponent(parts[1]));
     else if (parts[0] === 'share' && parts[1] && KINDS[parts[1]] && !HIDDEN.has(parts[1]) && !UNDER_CONSTRUCTION.has(parts[1])) await viewShare(parts[1]);
     else if (parts[0] === 'share') await viewShareChooser();
+    else if (parts[0] === 'kept') await viewKept();
     else if (parts[0] === 'about') viewAbout();
     else if (parts[0] === 'privacy') viewPrivacy();
     else if (parts[0] === 'learn') viewLearn();
@@ -1392,6 +1440,8 @@ async function route() {
   document.querySelectorAll('#tilepref [data-tiles]').forEach((b) => { b.onclick = () => setTiles(b.dataset.tiles); });
   await renderAccount();
   initMusic();
+  applyMood();
+  paintKeptCount();
   window.addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); });
   await route();
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
