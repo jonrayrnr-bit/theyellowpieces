@@ -23,6 +23,8 @@ const HIDDEN = new Set(['story', 'humor']);
 const UNDER_CONSTRUCTION = new Set(['sketch']);
 // Homepage "Trending" block is hidden until there is real traffic. Set to true to bring it back.
 const SHOW_TRENDING = false;
+// Homepage "Featured" block is hidden for now. Set to true to bring it back.
+const SHOW_FEATURED = false;
 const kindBySlug = (slug) => Object.keys(KINDS).find((k) => KINDS[k].slug === slug);
 
 // ---------- helpers ----------
@@ -255,32 +257,29 @@ async function viewHome() {
 
     ${await row('quote', 'Lines worth passing down')}
 
-    ${feat.length ? `<section aria-labelledby="feat-h"><div class="sec-head"><div><p class="kicker">Featured</p><h2 class="section-title" id="feat-h">Yellow pieces to start with</h2></div>
-      <p class="sec-blurb">Lines and stories from life. Read one, then take a side.</p></div>
-      <div class="featured">${tile(feat[0], true)}${feat.length > 1 ? `<div class="featured-side">${feat.slice(1).map((p) => tile(p, false)).join('')}</div>` : ''}</div>
-    </section>` : ''}
+    <section class="from" aria-labelledby="from-h"><div class="from-card">
+      <div class="from-photo">${ABOUT.photo ? `<img src="${esc(ABOUT.photo)}" alt="${esc(ABOUT.name)}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ph',textContent:'${esc(ABOUT.initials)}'}))">` : `<span class="ph">${esc(ABOUT.initials)}</span>`}</div>
+      <div><p class="kicker">From ${esc(ABOUT.name)}</p><h2 class="section-title" id="from-h">${esc(ABOUT.headline)}</h2>
+        ${ABOUT.bio.map((t) => `<p>${esc(t)}</p>`).join('')}
+        <a class="sec-all" href="#/about">Why yellow? →</a></div></div></section>
 
+    ${await row('piece', 'Prose and pieces')}
+    ${await row('poem', 'Poems and songs')}
+    ${await row('line', 'Lines and quips')}
     ${pairList.length ? `<section class="pick" aria-labelledby="pick-h">
       <div class="pick-head"><h1 id="pick-h">Which one speaks to you?</h1>
         <p class="lede">Two yellow pieces, side by side. Pick one, then say why. What comes to mind?</p></div>
       <div id="pick"></div>
     </section>` : ''}
 
-    ${SHOW_TRENDING && trending.length ? `<section aria-labelledby="trend-h"><div class="sec-head"><div><p class="kicker">Trending</p><h2 class="section-title" id="trend-h">Join the conversation</h2></div>
-      <p class="sec-blurb">See what's being said: the pieces drawing the most replies this week.</p></div>
-      <ol class="trend">${trending.map((p, i) => `<li><a href="#/p/${esc(p.id)}">
-        ${visualHtml(p) ? `<span class="trend-vis">${visualHtml(p)}</span>` : ''}
-        <span class="top"><span>${esc(KINDS[p.kind].name)}</span><span>#${i + 1}</span></span>
-        <span class="line">${p.kind === 'photo' ? '' : p.kind === 'quote' ? (visualHtml(p) ? '' : `“${esc(excerpt(p.body, 140))}”`) : (p.title ? ttl(p.title) + ' — ' + esc(excerpt(p.body, 90)) : esc(excerpt(p.body, 140)))}</span>
-        <span class="by">@${esc(p.author?.username)}</span>
-        <span class="counts"><span>${p.stuck_count} stuck with it</span><span>${p.comment_count || 0} ${p.comment_count === 1 ? 'reply' : 'replies'}</span></span></a></li>`).join('')}</ol>
-    </section>` : ''}
+    ${await row('photo', 'Pictures along the way')}
 
-    <section class="from" aria-labelledby="from-h"><div class="from-card">
-      <div class="from-photo">${ABOUT.photo ? `<img src="${esc(ABOUT.photo)}" alt="${esc(ABOUT.name)}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ph',textContent:'${esc(ABOUT.initials)}'}))">` : `<span class="ph">${esc(ABOUT.initials)}</span>`}</div>
-      <div><p class="kicker">From ${esc(ABOUT.name)}</p><h2 class="section-title" id="from-h">${esc(ABOUT.headline)}</h2>
-        ${ABOUT.bio.map((t) => `<p>${esc(t)}</p>`).join('')}
-        <a class="sec-all" href="#/about">Why yellow? →</a></div></div></section>
+    <section aria-labelledby="sec-sketch"><div class="sec-head"><div><p class="kicker">${esc(KINDS.sketch.name)}</p><h2 class="section-title" id="sec-sketch">Works in progress</h2></div>
+      <a class="sec-all" href="#/${KINDS.sketch.slug}">All sketches →</a></div>
+      <div class="yoga-loops">
+        <figure><a href="#/${KINDS.sketch.slug}"><img src="img/rabbit-yoga/solo-poster.jpg" alt="A colored-pencil rabbit does slow yoga poses on a mat in a garden." loading="lazy" decoding="async" style="display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover"></a><figcaption>Rabbit Yoga: the solo practice</figcaption></figure>
+        <figure><a href="#/${KINDS.sketch.slug}"><img src="img/rabbit-yoga/class-poster.jpg" alt="The same rabbit leads a class of six bunnies on colored mats, who try to follow along." loading="lazy" decoding="async" style="display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover"></a><figcaption>Rabbit Yoga: the class</figcaption></figure>
+      </div></section>
 
     <section class="signup" aria-labelledby="signup-h"><div class="signup-card">
       <div><p class="kicker">Stay close</p><h2 class="section-title" id="signup-h">${esc(ABOUT.signupHeadline)}</h2><p>${esc(ABOUT.signupLine)}</p></div>
@@ -292,17 +291,20 @@ async function viewHome() {
       <p>A family motto, something a grandparent said, words that came in handy at a surprising time. Share it, and tell us who said it and why it stuck.</p></div>
       <div class="band-actions"><a class="btn-dark" href="#/share/quote">Share a quote</a><a class="btn-ghost" href="#/share/piece">Share a piece</a></div></div></section>
 
-    ${await row('piece', 'Prose and pieces')}
-    ${await row('poem', 'Poems and songs')}
-    ${await row('line', 'Lines and quips')}
-    ${await row('photo', 'Pictures along the way')}
+    ${SHOW_TRENDING && trending.length ? `<section aria-labelledby="trend-h"><div class="sec-head"><div><p class="kicker">Trending</p><h2 class="section-title" id="trend-h">Join the conversation</h2></div>
+      <p class="sec-blurb">See what's being said: the pieces drawing the most replies this week.</p></div>
+      <ol class="trend">${trending.map((p, i) => `<li><a href="#/p/${esc(p.id)}">
+        ${visualHtml(p) ? `<span class="trend-vis">${visualHtml(p)}</span>` : ''}
+        <span class="top"><span>${esc(KINDS[p.kind].name)}</span><span>#${i + 1}</span></span>
+        <span class="line">${p.kind === 'photo' ? '' : p.kind === 'quote' ? (visualHtml(p) ? '' : `“${esc(excerpt(p.body, 140))}”`) : (p.title ? ttl(p.title) + ' — ' + esc(excerpt(p.body, 90)) : esc(excerpt(p.body, 140)))}</span>
+        <span class="by">@${esc(p.author?.username)}</span>
+        <span class="counts"><span>${p.stuck_count} stuck with it</span><span>${p.comment_count || 0} ${p.comment_count === 1 ? 'reply' : 'replies'}</span></span></a></li>`).join('')}</ol>
+    </section>` : ''}
 
-    <section aria-labelledby="sec-sketch"><div class="sec-head"><div><p class="kicker">${esc(KINDS.sketch.name)}</p><h2 class="section-title" id="sec-sketch">Works in progress</h2></div>
-      <a class="sec-all" href="#/${KINDS.sketch.slug}">All sketches →</a></div>
-      <div class="yoga-loops">
-        <figure><a href="#/${KINDS.sketch.slug}"><img src="img/rabbit-yoga/solo-poster.jpg" alt="A colored-pencil rabbit does slow yoga poses on a mat in a garden." loading="lazy" decoding="async" style="display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover"></a><figcaption>Rabbit Yoga: the solo practice</figcaption></figure>
-        <figure><a href="#/${KINDS.sketch.slug}"><img src="img/rabbit-yoga/class-poster.jpg" alt="The same rabbit leads a class of six bunnies on colored mats, who try to follow along." loading="lazy" decoding="async" style="display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover"></a><figcaption>Rabbit Yoga: the class</figcaption></figure>
-      </div></section>
+    ${SHOW_FEATURED && feat.length ? `<section aria-labelledby="feat-h"><div class="sec-head"><div><p class="kicker">Featured</p><h2 class="section-title" id="feat-h">Yellow pieces to start with</h2></div>
+      <p class="sec-blurb">Lines and stories from life. Read one, then take a side.</p></div>
+      <div class="featured">${tile(feat[0], true)}${feat.length > 1 ? `<div class="featured-side">${feat.slice(1).map((p) => tile(p, false)).join('')}</div>` : ''}</div>
+    </section>` : ''}
 
     <section><div class="learn-teaser"><div><p class="kicker">Coming soon</p><h2 class="section-title">Writer's Corner</h2>
       <p>Work on your writing with these free lessons. Pieces with worksheets, prompts and further reading, and the writer's own take, unlocked once enough readers weigh in.</p></div>
