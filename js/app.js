@@ -473,6 +473,25 @@ async function viewColor(slug) {
     ${await pagedCards((o, n) => db.feed({ color: slug, sort: 'new', offset: o, limit: n }), 'Nothing highlighted this color yet.')}`;
 }
 
+// "A Few More Words": a next piece to keep reading, no going back to the feed.
+// Prefers the same kind of piece, skips what this visit has already shown, and starts over when it runs out.
+let morePool = null;
+const seenIds = new Set();
+async function nextPieceId(p) {
+  seenIds.add(p.id);
+  try {
+    if (!morePool || Date.now() - morePool.at > 5 * 60 * 1000) morePool = { at: Date.now(), rows: await db.feed({ sort: 'new', limit: 200 }) };
+    const pick = (rows) => rows[Math.floor(Math.random() * rows.length)];
+    const open = morePool.rows.filter((r) => r.id !== p.id && !seenIds.has(r.id));
+    const same = open.filter((r) => r.kind === p.kind);
+    if (same.length) return pick(same).id;
+    if (open.length) return pick(open).id;
+    seenIds.clear(); seenIds.add(p.id);
+    const rest = morePool.rows.filter((r) => r.id !== p.id);
+    return rest.length ? pick(rest).id : null;
+  } catch { return null; }
+}
+
 async function viewPiece(id) {
   const p = await db.getPiece(id);
   if (!p) { main.innerHTML = `<p class="empty">That piece isn't here. It may be private or deleted.</p>`; return; }
@@ -523,6 +542,7 @@ async function viewPiece(id) {
           ${esc(c.name)}${hl.counts[c.slug] ? ` <b>${hl.counts[c.slug]}</b>` : ''}</button>`).join('')}</div>
       </div>
     </article>
+    <div class="more-words"><button class="btn" type="button" data-more>A Few More Words →</button></div>
     <section class="comments" id="responses">
       <h2 class="section-title">${p.kind === 'sketch' ? 'Notes for the writer' : 'Join the conversation'}</h2>
       ${comments.length ? `<ul class="comment-list">${comments.map((c) => `
@@ -538,6 +558,13 @@ async function viewPiece(id) {
 
   if (p.image_svg) setPieceBg(p.image_svg);
   musicForPiece(p);
+  const more = main.querySelector('[data-more]');
+  if (more) more.onclick = async () => {
+    more.disabled = true;
+    const nid = await nextPieceId(p);
+    more.disabled = false;
+    if (nid) { location.hash = `#/p/${nid}`; window.scrollTo({ top: 0 }); } else toast('That\'s all for now');
+  };
   main.querySelector('[data-share]').onclick = async () => {
     const url = location.href;
     try { if (navigator.share) await navigator.share({ title: 'The Yellow Pieces', text: p.kind === 'quote' ? (p.body ? `“${p.body}”` : '') : (p.title || ''), url }); else { await navigator.clipboard.writeText(url); toast('Link copied'); } } catch {}
