@@ -103,3 +103,12 @@ Add `?demo` to the address to see the site with sample pieces. Nothing is saved 
 `js/config.js` holds the **publishable** key, which is meant to be public. The
 database security rules decide what anyone can do with it. Never put the
 Supabase **secret** (service_role) key in this code.
+
+## Background music
+
+A soft loop plays under each piece when a visitor taps **♪ Sound** (off by default; browsers require a tap).
+
+- Loops live in `audio/music/` (8 mp3s, ~35 s each, seamless). `audio/music/music-map.json` lists them, their keywords, and the hand-picked loop for every existing quote.
+- `js/music.js` picks a loop per piece: manual `music` field → exact-text match in the map → keyword guess for new pieces → fallback (Rainy November). Loops crossfade (1.5 s) only when the loop changes; the same loop continues across pages in a feed.
+- Test any loop on any piece by adding `?music=<loop-id>` to its link, e.g. `#/p/jp-q3?music=suncoast-pkwy`.
+- Source of the tags and rules: the music bible (`music-bible.md` / `.json`).
