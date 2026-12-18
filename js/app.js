@@ -436,7 +436,7 @@ function viewSketches() {
       <div class="sec-head"><div><p class="kicker">Animated sketch</p><h2 class="section-title" id="yoga-h">Rabbit Yoga</h2></div></div>
       <div class="yoga-loops">
         <figure><video data-loop muted loop playsinline preload="metadata" poster="img/rabbit-yoga/solo-poster.jpg" aria-label="A colored-pencil rabbit does slow yoga poses on a mat in a garden."><source src="img/rabbit-yoga/solo.mp4" type="video/mp4"></video><figcaption>The solo practice</figcaption></figure>
-        <figure><video data-loop muted loop playsinline preload="metadata" poster="img/rabbit-yoga/class-poster.jpg" aria-label="The same rabbit leads a class of six bunnies on colored mats, who try to follow along."><source src="img/rabbit-yoga/class.mp4" type="video/mp4"></video><figcaption>The class</figcaption></figure>
+        <figure><video data-loop muted loop playsinline preload="metadata" poster="img/rabbit-yoga/class-poster.jpg" aria-label="The same rabbit leads a class of six bunnies on colored mats, who try to follow along."><source src="img/rabbit-yoga/class-v2.mp4" type="video/mp4"></video><figcaption>The class</figcaption></figure>
       </div>
       <p class="kicker yoga-watch">Watch the whole class</p>
       <div class="video-wrap">
