@@ -1,7 +1,7 @@
 // Keeps the app shell available offline so it opens like an installed app.
 // List data always comes fresh from the network.
-const CACHE = 'yp-shell-v34';
-const SHELL = ['./', 'index.html', 'css/style.css', 'js/app.js', 'js/data.js', 'js/demo.js', 'js/config.js', 'js/card.js',
+const CACHE = 'yp-shell-v35';
+const SHELL = ['./', 'index.html', 'css/style.css', 'js/app.js', 'js/data.js', 'js/demo.js', 'js/config.js', 'js/card.js', 'js/music.js', 'audio/music/music-map.json',
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {

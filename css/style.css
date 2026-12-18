@@ -80,6 +80,9 @@ main { max-width: 1240px; margin: 0 auto; padding: 36px 24px 72px; }
 .btn-dark { background: var(--ground); color: var(--lemon); border: 2px solid var(--ground); }
 .btn-dark:hover { color: var(--lemon-hover); }
 .btn-small { min-height: 38px; padding: 4px 14px; }
+.sound { font-size: 0.92rem; white-space: nowrap; }
+.sound[aria-pressed="true"] { border-color: var(--lemon); color: var(--lemon); }
+.sound[hidden] { display: none; }
 .link { background: none; border: 0; padding: 4px; color: var(--text); font: inherit; text-decoration: underline; cursor: pointer; }
 .link:hover { color: var(--lemon); }
 .danger { color: var(--x); }

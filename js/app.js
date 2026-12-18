@@ -2,6 +2,7 @@ import * as db from './data.js';
 import { BACKDROPS, quoteCardHtml, quoteCardPng } from './card.js';
 import { ABOUT, CONTACT_EMAIL, ANALYTICS_TOKEN } from './config.js';
 
+import { initMusic, musicForPiece, musicForPage } from './music.js';
 const main = document.getElementById('main');
 const accountEl = document.getElementById('account');
 const banner = document.getElementById('banner');
@@ -536,6 +537,7 @@ async function viewPiece(id) {
     </section>`;
 
   if (p.image_svg) setPieceBg(p.image_svg);
+  musicForPiece(p);
   main.querySelector('[data-share]').onclick = async () => {
     const url = location.href;
     try { if (navigator.share) await navigator.share({ title: 'The Yellow Pieces', text: p.kind === 'quote' ? (p.body ? `“${p.body}”` : '') : (p.title || ''), url }); else { await navigator.clipboard.writeText(url); toast('Link copied'); } } catch {}
@@ -1323,6 +1325,7 @@ async function route() {
     main.innerHTML = errorBox(err);
   }
   main.removeAttribute('aria-busy');
+  if (parts[0] !== 'p') musicForPage();
   if (anchor) document.getElementById(anchor)?.scrollIntoView();
 }
 
@@ -1359,6 +1362,7 @@ async function route() {
   setTiles(tp === 'beside' ? 'beside' : 'over');
   document.querySelectorAll('#tilepref [data-tiles]').forEach((b) => { b.onclick = () => setTiles(b.dataset.tiles); });
   await renderAccount();
+  initMusic();
   window.addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); });
   await route();
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
