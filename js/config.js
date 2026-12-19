@@ -24,7 +24,7 @@ export const ABOUT = {
 };
 
 // The little note that opens when someone taps "hummed by J. Ray" next to the Sound button. Edit any time.
-export const HUM_STORY = 'Every loop starts as a hum, usually in the shower or stuck in traffic, whenever I\'m just passing time. I turn the tune into a few simple chords, digitized and stylized like my favorite theme songs from the past. They\'re my own soundtracks to the worlds I imagine in my head when I\'m writing and living.';
+export const HUM_STORY = 'Every loop starts as a hum, usually in the shower or stuck in traffic, whenever I\'m just passing time. I turn the tune into a few simple chords, styled like my favorite theme songs from the past. They\'re my own soundtracks to the worlds I imagine in my head when I\'m writing and living.';
 
 // Where people can write to you (shown on the Privacy page). Leave '' to hide the link.
 export const CONTACT_EMAIL = '';
