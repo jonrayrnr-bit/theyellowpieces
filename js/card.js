@@ -21,6 +21,9 @@ const MOODS = {
   'they-meet-in-the-melody':  { tint: ['rgba(240,150,160,0.26)', 'rgba(235,130,150,0.10)'] },                   // celebration
   'whisper-walk-10-majestic': { tint: ['rgba(190,140,70,0.28)', 'rgba(110,70,120,0.16)'] },                     // majestic, waltzing
 };
+// The kind of words (where the line came from) picks the paper it is written on.
+const PAPERS = new Set(['wisdom-passed-down', 'family-motto', 'people-in-my-life', 'helpful-words', 'surprising-time', 'highlights', 'old-words-young-mouths']);
+const paperOf = (p) => (p?.source_slug && PAPERS.has(p.source_slug) ? p.source_slug : '');
 const moodOf = (p) => MOODS[moodFor(p)] || null;
 const moodId = (p) => (MOODS[moodFor(p)] ? moodFor(p) : '');
 // How "yellowed" a card looks: it deepens as more readers keep a line, and slowly with time on the site.
@@ -40,7 +43,7 @@ export function quoteCardHtml(p, { large = false, photo = '' } = {}) {
   const pt = photo ? 0 : patina(p);
   const short = (p.body || '').length < 60;
   const mood = photo ? '' : moodId(p);
-  return `<figure class="qcard ${photo ? 'photo' : ''} ${large ? 'qcard-lg' : ''} ${long ? 'qcard-long' : ''} ${short ? 'qcard-short' : ''} ${pt > 0.04 ? 'patina' : ''}" ${mood ? `data-mood="${mood}"` : ''} style="--qa:${b.bg[0]};--qb:${b.bg[1]};--qi:${b.ink};--qs:${b.soft};--pt:${pt}">
+  return `<figure class="qcard ${photo ? 'photo' : ''} ${large ? 'qcard-lg' : ''} ${long ? 'qcard-long' : ''} ${short ? 'qcard-short' : ''} ${pt > 0.04 ? 'patina' : ''}" ${mood ? `data-mood="${mood}"` : ''} ${!photo && paperOf(p) ? `data-paper="${paperOf(p)}"` : ''} style="--qa:${b.bg[0]};--qb:${b.bg[1]};--qi:${b.ink};--qs:${b.soft};--pt:${pt}">
     ${photo ? `<img src="${esc(photo)}" alt="" loading="lazy">` : ''}
     <blockquote>${esc(p.body)}</blockquote>
     ${p.said_by ? `<figcaption>— ${esc(p.said_by)}</figcaption>` : ''}
@@ -68,6 +71,38 @@ function loadImage(src) {
     img.onerror = reject;
     img.src = src;
   });
+}
+
+// The saved image gets the same paper, drawn with plain shapes.
+function paperPng(ctx, W, H, paper) {
+  if (!paper) return;
+  ctx.save();
+  if (paper === 'wisdom-passed-down') {                       // old book page: gutter shadow and a few age spots
+    const g = ctx.createLinearGradient(0, 0, 90, 0); g.addColorStop(0, 'rgba(60,40,10,0.30)'); g.addColorStop(1, 'rgba(60,40,10,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 90, H);
+    ctx.fillStyle = 'rgba(140,95,30,0.16)';
+    for (let i = 0; i < 26; i++) { const x = (i * 397 % 1000) + 40, y = (i * 613 % 1250) + 50; ctx.beginPath(); ctx.arc(x, y, 3 + (i % 4) * 2, 0, 7); ctx.fill(); }
+  } else if (paper === 'family-motto') {                      // stitched border
+    ctx.strokeStyle = 'rgba(110,80,40,0.38)'; ctx.lineWidth = 4; ctx.setLineDash([22, 14]);
+    ctx.strokeRect(44, 44, W - 88, H - 88);
+  } else if (paper === 'people-in-my-life') {                 // index card: red header line
+    ctx.fillStyle = 'rgba(200,70,70,0.34)'; ctx.fillRect(0, H * 0.125, W, 5);
+  } else if (paper === 'helpful-words') {                     // sticky note: curled corner
+    ctx.fillStyle = 'rgba(0,0,0,0.16)';
+    ctx.beginPath(); ctx.moveTo(W, H - 90); ctx.lineTo(W - 90, H); ctx.lineTo(W, H); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.beginPath(); ctx.moveTo(W, H - 80); ctx.lineTo(W - 80, H); ctx.lineTo(W, H); ctx.fill();
+  } else if (paper === 'surprising-time') {                   // found note: two folds
+    ctx.fillStyle = 'rgba(80,50,10,0.10)';
+    for (const f of [H / 3, (2 * H) / 3]) { ctx.fillRect(0, f - 2, W, 3); const g = ctx.createLinearGradient(0, f, 0, f + 40); g.addColorStop(0, 'rgba(255,255,255,0.18)'); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.fillRect(0, f + 1, W, 40); ctx.fillStyle = 'rgba(80,50,10,0.10)'; }
+  } else if (paper === 'highlights') {                        // notebook binder holes
+    ctx.fillStyle = 'rgba(0,0,0,0.26)';
+    for (let y = H * 0.0625; y < H; y += H * 0.125) { ctx.beginPath(); ctx.arc(W * 0.04, y, 12, 0, 7); ctx.fill(); }
+  } else if (paper === 'old-words-young-mouths') {            // handwriting-practice lines
+    ctx.fillStyle = 'rgba(90,140,200,0.26)';
+    for (let y = 280; y < H - 200; y += 150) ctx.fillRect(0, y, W, 4);
+  }
+  ctx.restore();
 }
 
 export async function quoteCardPng(p, { photo = '' } = {}) {
@@ -108,6 +143,7 @@ export async function quoteCardPng(p, { photo = '' } = {}) {
       ctx.fillStyle = tg; ctx.fillRect(0, 0, W, H);
     }
   }
+  if (!drewPhoto) paperPng(ctx, W, H, paperOf(p));
   if (!drewPhoto) {
     const pt = patina(p);
     if (pt > 0.04) {
