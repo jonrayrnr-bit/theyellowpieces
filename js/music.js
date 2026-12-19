@@ -147,6 +147,9 @@ export async function initMusic(buttonId = 'sound') {
   paint();
 }
 
+// Which loop a piece would play (null until the music map has loaded). Cards use this to take on its mood.
+export const moodFor = (p) => (cfg ? pickLoop(p) : null);
+
 // A piece page: pick its loop; if sound is on, glide to it (only when it is a different loop).
 export function musicForPiece(p) {
   if (!cfg) return;
