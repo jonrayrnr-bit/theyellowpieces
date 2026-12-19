@@ -264,7 +264,8 @@ async function viewHome() {
       <div class="lod-text"><p class="kicker" id="lod-h">Line of the day</p><p class="lod-sub">${esc(new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }))}</p>
         <a class="btn" href="#/p/${esc(lod.id)}">Open it</a><p class="hint">Tap ♪ Sound at the top and it comes with its own music.</p></div></section>` : '';
   main.innerHTML = `<div class="home">
-    <section class="intro"><p class="kicker intro-hello">${esc(hello)}</p><p class="intro-line"><b>Highlight the best words in your life.</b> Great lines, words of wisdom, and the stories behind them: the pieces worth passing down.</p></section>
+    <section class="intro"><p class="kicker intro-hello">${esc(hello)}</p><p class="intro-line"><b>Highlight the best words in your life.</b> Great lines, words of wisdom, and the stories behind them: the pieces worth passing down.</p>
+      <p class="intro-share">Found words that stuck with you? <a href="#/share/quote">Share them and highlight the part that hit.</a></p></section>
 
     ${lodHtml}
 
@@ -519,7 +520,7 @@ async function viewPiece(id) {
   const p = await db.getPiece(id);
   if (!p) { main.innerHTML = `<p class="empty">That piece isn't here. It may be private or deleted.</p>`; return; }
   const [st, , user, comments, hl, cs, admin, note] = await Promise.all([db.myStuck([p.id]), loadReactions([p.id]), db.currentUser(), db.comments(p.id), db.highlightsFor(p.id), db.colors(), db.isAdmin(), db.marginNote(p.id)]);
-  const [phCounts, myPh] = await Promise.all([db.phraseCounts(p.id), db.myPhrases(p.id)]);
+  const [phCounts, myPh, spoke] = await Promise.all([db.phraseCounts(p.id), db.myPhrases(p.id), p.kind === 'quote' ? db.spokeTo(p.id) : '']);
   const mine = user && user.id === p.author_id;
   const k = KINDS[p.kind];
   noteVisit(p.id);
@@ -588,7 +589,7 @@ async function viewPiece(id) {
   if (p.image_svg) setPieceBg(p.image_svg);
   musicForPiece(p);
   enableHighlights(main.querySelector('.sheet .qcard:not(.photo) blockquote, .sheet .qcard.photo blockquote, .sheet .prose'), p, {
-    colors: cs, counts: phCounts, remote: myPh, onCount: toast,
+    colors: cs, counts: phCounts, remote: myPh, onCount: toast, fixed: spoke ? [{ t: spoke, c: p.color }] : [],
     remoteApi: { add: (h) => db.addPhrase(p.id, h), clear: () => db.clearPhrases(p.id) },
     onShare: async (text) => {
       try {
@@ -737,6 +738,9 @@ async function viewShare(kind) {
     fields = `
       <label for="f-body">The line</label>
       <textarea id="f-body" required maxlength="400" rows="3" placeholder="Leave the porch light on. Somebody always comes home late."></textarea>
+      <div class="spoke"><button type="button" class="btn-ghost btn-small" id="f-spoke-btn" title="Select words above, then tap here"><mark class="hlw">Highlight the part that spoke to you</mark></button>
+        <span class="hint" id="f-spoke-hint">Optional: select the words that hit you, then tap the button.</span>
+        <input type="hidden" id="f-spoke" value=""></div>
       <div class="row">
         <div class="stack"><label for="f-said">Who said it</label><input id="f-said" maxlength="140" placeholder="My grandmother"></div>
         <div class="stack"><label for="f-src">Where it came from</label>
@@ -805,6 +809,16 @@ async function viewShare(kind) {
       document.getElementById('preview').innerHTML = quoteCardHtml({ body, said_by: val('f-said'), backdrop: f.querySelector('input[name=backdrop]:checked').value });
     };
     f.addEventListener('input', preview); f.addEventListener('change', preview); preview();
+    const body = f.querySelector('#f-body'), spoke = f.querySelector('#f-spoke'), hint = f.querySelector('#f-spoke-hint');
+    const setSpoke = (t) => { spoke.value = t; hint.innerHTML = t ? `Highlighted: <mark class="hlw">${esc(t)}</mark> <button type="button" class="linkish" id="f-spoke-clear">remove</button>` : 'Optional: select the words that hit you, then tap the button.'; };
+    f.querySelector('#f-spoke-btn').addEventListener('mousedown', (e) => e.preventDefault());
+    f.querySelector('#f-spoke-btn').addEventListener('click', () => {
+      const t = body.value.slice(body.selectionStart, body.selectionEnd).trim();
+      if (t.length < 3) { toast('Select the words that spoke to you first'); return; }
+      setSpoke(t.slice(0, 300));
+    });
+    hint.addEventListener('click', (e) => { if (e.target.id === 'f-spoke-clear') setSpoke(''); });
+    body.addEventListener('input', () => { if (spoke.value && !body.value.includes(spoke.value)) setSpoke(''); });
   }
   f.onsubmit = async (e) => {
     e.preventDefault();
@@ -816,7 +830,7 @@ async function viewShare(kind) {
       visibility: f.querySelector('input[name=vis]:checked').value,
       status: draft ? 'draft' : 'published',
     };
-    if (kind === 'quote') Object.assign(piece, { said_by: val('f-said'), source_slug: val('f-src') || null, writeup: val('f-writeup'), backdrop: f.querySelector('input[name=backdrop]:checked').value });
+    if (kind === 'quote') Object.assign(piece, { spoke_to_me: val('f-spoke'), said_by: val('f-said'), source_slug: val('f-src') || null, writeup: val('f-writeup'), backdrop: f.querySelector('input[name=backdrop]:checked').value });
     if (kind === 'sketch') Object.assign(piece, { aiming_for: val('f-aim'), started_at: val('f-start') });
     if (!piece.body) { msg.innerHTML = errorBox('Add the words first.'); return; }
     f.querySelectorAll('button').forEach((b) => { b.disabled = true; });

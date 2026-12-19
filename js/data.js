@@ -215,7 +215,17 @@ export async function createPiece(piece) {
       id, author_id: u.id, stuck_count: 0, created_at: new Date().toISOString() });
     return id;
   }
-  return check(await sb.from('pieces').insert({ ...piece, author_id: u.id }).select('id').single()).id;
+  const { spoke_to_me, ...base } = piece;
+  if (spoke_to_me) {   // saved when the database has the column; otherwise the post still goes through without it
+    const r = await sb.from('pieces').insert({ ...base, spoke_to_me, author_id: u.id }).select('id').single();
+    if (!r.error) return r.data.id;
+  }
+  return check(await sb.from('pieces').insert({ ...base, author_id: u.id }).select('id').single()).id;
+}
+// The part of a shared line the sharer said spoke to them ('' if none, or if the column isn't there yet).
+export async function spokeTo(id) {
+  if (mode === 'demo') return demo.pieces.find((p) => p.id === id)?.spoke_to_me || '';
+  try { const r = await sb.from('pieces').select('spoke_to_me').eq('id', id).maybeSingle(); return r.error ? '' : (r.data?.spoke_to_me || ''); } catch { return ''; }
 }
 // Admin edit of a piece's words and settings (photo and featured go through setPieceMedia).
 export async function updatePiece(id, fields) {
