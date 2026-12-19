@@ -1530,7 +1530,7 @@ async function route() {
   setTiles(tp === 'beside' ? 'beside' : 'over');
   document.querySelectorAll('#tilepref [data-tiles]').forEach((b) => { b.onclick = () => setTiles(b.dataset.tiles); });
   await renderAccount();
-  initMusic();
+  await initMusic();
   applyMood();
   paintKeptCount();
   paintHlLink(); initHumNote();

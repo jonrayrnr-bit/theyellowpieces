@@ -200,7 +200,7 @@ a:hover .tone::after, a:focus-visible .tone::after, .tone:hover::after { opacity
 /* ---------- quote cards (live text, so the words always fit the frame) ---------- */
 .qcard { --qa: #f6eccf; --qb: #e9d9ac; --qi: #2e2618; --qs: #6e5f3e; margin: 0; position: relative; aspect-ratio: 4 / 5;
   display: flex; flex-direction: column; justify-content: center; padding: 14% 11%; border-radius: 14px;
-  background: radial-gradient(ellipse at center, transparent 45%, rgba(0, 0, 0, 0.18) 100%), linear-gradient(135deg, var(--qa), var(--qb));
+  background: var(--mood-layer, linear-gradient(transparent, transparent)), radial-gradient(ellipse at center, transparent 45%, rgba(0, 0, 0, 0.18) 100%), linear-gradient(135deg, var(--qa), var(--qb));
   color: var(--qi); overflow: hidden; container-type: inline-size; }
 .qcard::before { content: '\201C'; position: absolute; top: -0.12em; left: 0.08em; font: italic 9rem/1 var(--serif); color: var(--qs); opacity: 0.3; z-index: 1; }
 .qcard blockquote { margin: 0; font: italic 400 clamp(1.15rem, 7.5cqi, 2.4rem)/1.32 var(--serif); position: relative; z-index: 1; }
@@ -508,3 +508,15 @@ button.sound-by { background: none; border: 0; padding: 0; cursor: pointer; text
 .spoke { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 6px 0 10px; }
 .spoke .linkish { background: none; border: 0; padding: 0; font: inherit; text-decoration: underline; cursor: pointer; color: inherit; }
 mark.rh.sharer { box-shadow: 0 0 0 1px rgba(0,0,0,.08); }
+
+/* card moods: a quiet tint (and a paper) from the loop the words would play */
+.qcard-short blockquote { font-size: clamp(1.5rem, 10.5cqi, 3.2rem); }
+.qcard[data-mood="new-recording-3"] { --mood-layer: repeating-linear-gradient(transparent 0 2.1em, rgba(110, 130, 190, 0.16) 2.1em calc(2.1em + 1px)), linear-gradient(180deg, rgba(150, 170, 215, 0.20), rgba(120, 140, 200, 0.10)); }
+.qcard[data-mood="what-we-learned"] { --mood-layer: linear-gradient(180deg, rgba(255, 190, 120, 0.22), rgba(255, 170, 100, 0.08)); }
+.qcard[data-mood="whisper-walk-9"] { --mood-layer: linear-gradient(180deg, rgba(60, 70, 95, 0.26), rgba(40, 50, 75, 0.18)); }
+.qcard[data-mood="these-streets-are-heaven"] { --mood-layer: radial-gradient(ellipse at 50% 0%, rgba(255, 225, 120, 0.42), rgba(255, 205, 90, 0.06) 70%); }
+.qcard[data-mood="suncoast-pkwy"] { --mood-layer: linear-gradient(rgba(100, 130, 110, 0.14) 1px, transparent 1px) 0 0 / 1.6em 1.6em, linear-gradient(90deg, rgba(100, 130, 110, 0.14) 1px, transparent 1px) 0 0 / 1.6em 1.6em, rgba(120, 150, 130, 0.10); }
+.qcard[data-mood="they-meet-in-the-melody"] { --mood-layer: linear-gradient(180deg, rgba(240, 150, 160, 0.26), rgba(235, 130, 150, 0.10)); }
+.qcard[data-mood="whisper-walk-10-majestic"] { --mood-layer: radial-gradient(ellipse at 50% 100%, rgba(110, 70, 120, 0.22), rgba(190, 140, 70, 0.20) 80%); }
+/* the part that spoke to the sharer: highlighter plus a hand-drawn underline */
+mark.rh.sharer { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 6' preserveAspectRatio='none'%3E%3Cpath d='M1 4 C8 1 14 6 22 3 S38 1 46 4 S56 3 59 2' fill='none' stroke='%23b6891a' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E"), linear-gradient(transparent 12%, color-mix(in srgb, var(--hc, #F2D24A) 85%, transparent) 12%, color-mix(in srgb, var(--hc, #F2D24A) 85%, transparent) 92%, transparent 92%); background-repeat: no-repeat, no-repeat; background-size: 100% 0.32em, 100% 100%; background-position: 0 100%, 0 0; box-shadow: none; }

@@ -9,6 +9,20 @@ export const BACKDROPS = {
   ink:       { name: 'Lemon Dusk', bg: ['#242A33', '#15181C'], ink: '#F4F0E6', soft: '#F2D24A' },
   dusk:      { name: 'Dusk', bg: ['#F7C873', '#B76E79'], ink: '#2A1B20', soft: '#4A2E35' },
 };
+import { moodFor } from './music.js';
+// Each card takes a quiet look from the loop its words would play: a tint (also used on the saved image) and, for a few, a paper.
+// tint: [top glow, bottom wash] as rgba strings; paper: 'ruled' or 'grid' draws faint lines.
+const MOODS = {
+  'new-recording-3':          { tint: ['rgba(150,170,215,0.20)', 'rgba(120,140,200,0.10)'], paper: 'ruled' },   // soothing, contemplative
+  'what-we-learned':          { tint: ['rgba(255,190,120,0.22)', 'rgba(255,170,100,0.08)'] },                   // light, lightening
+  'whisper-walk-9':           { tint: ['rgba(60,70,95,0.26)', 'rgba(40,50,75,0.18)'] },                         // somber
+  'these-streets-are-heaven': { tint: ['rgba(255,225,120,0.38)', 'rgba(255,205,90,0.06)'] },                    // uplifting
+  'suncoast-pkwy':            { tint: ['rgba(120,150,130,0.16)', 'rgba(100,130,110,0.08)'], paper: 'grid' },    // thinkers
+  'they-meet-in-the-melody':  { tint: ['rgba(240,150,160,0.26)', 'rgba(235,130,150,0.10)'] },                   // celebration
+  'whisper-walk-10-majestic': { tint: ['rgba(190,140,70,0.28)', 'rgba(110,70,120,0.16)'] },                     // majestic, waltzing
+};
+const moodOf = (p) => MOODS[moodFor(p)] || null;
+const moodId = (p) => (MOODS[moodFor(p)] ? moodFor(p) : '');
 // How "yellowed" a card looks: it deepens as more readers keep a line, and slowly with time on the site.
 // 0 = fresh, 1 = well-loved. A quiet touch: most cards sit under 0.1.
 export function patina(p) {
@@ -24,7 +38,9 @@ export function quoteCardHtml(p, { large = false, photo = '' } = {}) {
   const b = BACKDROPS[p.backdrop] || BACKDROPS.aged;
   const long = (p.body || '').length > 140;
   const pt = photo ? 0 : patina(p);
-  return `<figure class="qcard ${photo ? 'photo' : ''} ${large ? 'qcard-lg' : ''} ${long ? 'qcard-long' : ''} ${pt > 0.04 ? 'patina' : ''}" style="--qa:${b.bg[0]};--qb:${b.bg[1]};--qi:${b.ink};--qs:${b.soft};--pt:${pt}">
+  const short = (p.body || '').length < 60;
+  const mood = photo ? '' : moodId(p);
+  return `<figure class="qcard ${photo ? 'photo' : ''} ${large ? 'qcard-lg' : ''} ${long ? 'qcard-long' : ''} ${short ? 'qcard-short' : ''} ${pt > 0.04 ? 'patina' : ''}" ${mood ? `data-mood="${mood}"` : ''} style="--qa:${b.bg[0]};--qb:${b.bg[1]};--qi:${b.ink};--qs:${b.soft};--pt:${pt}">
     ${photo ? `<img src="${esc(photo)}" alt="" loading="lazy">` : ''}
     <blockquote>${esc(p.body)}</blockquote>
     ${p.said_by ? `<figcaption>— ${esc(p.said_by)}</figcaption>` : ''}
@@ -85,6 +101,14 @@ export async function quoteCardPng(p, { photo = '' } = {}) {
   }
 
   if (!drewPhoto) {
+    const m = moodOf(p);
+    if (m) {
+      const tg = ctx.createLinearGradient(0, 0, 0, H);
+      tg.addColorStop(0, m.tint[0]); tg.addColorStop(1, m.tint[1]);
+      ctx.fillStyle = tg; ctx.fillRect(0, 0, W, H);
+    }
+  }
+  if (!drewPhoto) {
     const pt = patina(p);
     if (pt > 0.04) {
       ctx.save(); ctx.globalCompositeOperation = 'multiply';
@@ -102,7 +126,7 @@ export async function quoteCardPng(p, { photo = '' } = {}) {
   ctx.globalAlpha = 1;
 
   // fit the quote: shrink until it fits the middle of the card
-  let size = 72, lines;
+  let size = (p.body || '').length < 60 ? 92 : 72, lines;
   for (; size >= 34; size -= 4) {
     ctx.font = `italic ${size}px "Newsreader", Georgia, serif`;
     lines = wrap(ctx, p.body, W - pad * 2);
