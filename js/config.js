@@ -24,7 +24,7 @@ export const ABOUT = {
 };
 
 // The little note that opens when someone taps "hummed by J. Ray" next to the Sound button. Edit any time.
-export const HUM_STORY = 'Every loop starts as a hum, usually in the shower or stuck in traffic, whenever I\'m just passing time. I turn the tune into a few simple chords, digitized into the sounds I remember from my past. They\'re my own versions of the Mario Bros. and Tetris themes: the soundtrack I hear in my head when I\'m writing and living.';
+export const HUM_STORY = 'Every loop starts as a hum, usually in the shower or stuck in traffic, whenever I\'m just passing time. I turn the tune into a few simple chords, digitized into the sounds I remember from my past. They\'re my own versions of the old video-game themes: the soundtrack I hear in my head when I\'m writing and living.';
 
 // Where people can write to you (shown on the Privacy page). Leave '' to hide the link.
 export const CONTACT_EMAIL = '';
