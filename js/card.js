@@ -32,6 +32,12 @@ export function patina(p) {
   const days = Math.max(0, (Date.now() - new Date(p?.created_at || Date.now()).getTime()) / 86400000);
   return Math.min(1, Math.round(((Number(p?.stuck_count) || 0) / 30 * 0.7 + Math.min(days, 365) / 365 * 0.3) * 100) / 100);
 }
+// Your own pictures, faintly behind some plain cards. The app hands over their web addresses once at start.
+let BG = [];
+export const setCardPhotos = (urls) => { BG = (urls || []).filter(Boolean); };
+const hash = (str) => { let h = 5381; for (const ch of String(str || '')) h = ((h * 33) ^ ch.charCodeAt(0)) >>> 0; return h; };
+// About one plain card in four gets a picture, always the same one for the same card.
+const bgOf = (p) => { if (!BG.length) return ''; const h = hash(p.id || p.body); return h % 4 === 0 ? BG[(h >> 3) % BG.length] : ''; };
 const PHOTO_INK = { ink: '#F4F0E6', soft: '#E8D98A' };
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -43,8 +49,9 @@ export function quoteCardHtml(p, { large = false, photo = '' } = {}) {
   const pt = photo ? 0 : patina(p);
   const short = (p.body || '').length < 60;
   const mood = photo ? '' : moodId(p);
-  return `<figure class="qcard ${photo ? 'photo' : ''} ${large ? 'qcard-lg' : ''} ${long ? 'qcard-long' : ''} ${short ? 'qcard-short' : ''} ${pt > 0.04 ? 'patina' : ''}" ${mood ? `data-mood="${mood}"` : ''} ${!photo && paperOf(p) ? `data-paper="${paperOf(p)}"` : ''} style="--qa:${b.bg[0]};--qb:${b.bg[1]};--qi:${b.ink};--qs:${b.soft};--pt:${pt}">
-    ${photo ? `<img src="${esc(photo)}" alt="" loading="lazy">` : ''}
+  const bg = photo ? '' : bgOf(p);
+  return `<figure class="qcard ${photo ? 'photo' : ''} ${large ? 'qcard-lg' : ''} ${long ? 'qcard-long' : ''} ${short ? 'qcard-short' : ''} ${bg ? 'qcard-bg' : ''} ${pt > 0.04 ? 'patina' : ''}" ${mood ? `data-mood="${mood}"` : ''} ${!photo && paperOf(p) ? `data-paper="${paperOf(p)}"` : ''} style="--qa:${b.bg[0]};--qb:${b.bg[1]};--qi:${b.ink};--qs:${b.soft};--pt:${pt}">
+    ${photo ? `<img src="${esc(photo)}" alt="" loading="lazy">` : ''}${bg ? `<img class="bgphoto" src="${esc(bg)}" alt="" loading="lazy" decoding="async">` : ''}
     <blockquote>${esc(p.body)}</blockquote>
     ${p.said_by ? `<figcaption>— ${esc(p.said_by)}</figcaption>` : ''}
   </figure>`;
@@ -141,6 +148,23 @@ export async function quoteCardPng(p, { photo = '' } = {}) {
       const tg = ctx.createLinearGradient(0, 0, 0, H);
       tg.addColorStop(0, m.tint[0]); tg.addColorStop(1, m.tint[1]);
       ctx.fillStyle = tg; ctx.fillRect(0, 0, W, H);
+    }
+  }
+  if (!drewPhoto) {
+    const bg = bgOf(p);
+    if (bg) {
+      try {
+        const img = await loadImage(bg);
+        const k = Math.max(W / img.width, H / img.height), w = img.width * k, h = img.height * k;
+        const off = document.createElement('canvas'); off.width = W; off.height = H;
+        const o = off.getContext('2d');
+        o.filter = 'sepia(0.6) grayscale(0.3)'; o.drawImage(img, (W - w) / 2, (H - h) / 2, w, h); o.filter = 'none';
+        o.globalCompositeOperation = 'destination-in';      // clearer behind the words, stronger at the edges
+        const m = o.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, H * 0.75);
+        m.addColorStop(0, 'rgba(0,0,0,0.3)'); m.addColorStop(1, 'rgba(0,0,0,1)');
+        o.fillStyle = m; o.fillRect(0, 0, W, H);
+        ctx.save(); ctx.globalAlpha = 0.17; ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(off, 0, 0); ctx.restore();
+      } catch { /* the plain card is fine */ }
     }
   }
   if (!drewPhoto) paperPng(ctx, W, H, paperOf(p));
