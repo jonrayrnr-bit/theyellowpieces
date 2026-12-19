@@ -111,7 +111,7 @@ function paint() {
   btn.textContent = on ? '♪ Sound on' : '♪ Sound off';
   const t = cur && cfg.tracks.find((x) => x.id === cur.id);
   const by = document.getElementById('sound-by'); if (by) by.hidden = !on;
-  btn.title = on && t ? `Hummed by J. Ray · ${t.label}. Tap to turn off.` : 'Tap to play soft background music.';
+  btn.title = on && t ? `Along the Way · ${t.label}. Tap to turn off.` : 'Tap to play soft background music.';
 }
 
 async function toggle() {
