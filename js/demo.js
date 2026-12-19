@@ -36,7 +36,7 @@ export const demoSeed = {
       featured: true, featured_at: daysAgo(0, 1), writeup: '' },
     { id: 'jp-q2', author_id: 'u-jray', kind: 'quote', title: '', body: 'The path reveals itself to those doing the work, even if they don\'t know where they\'re going.',
       said_by: 'J. Ray', source_slug: 'helpful-words', color: 'yellow', backdrop: 'ink', stuck_count: 9, created_at: daysAgo(1, 2),
-      photo_path: 'path-reveals.jpg', photo_has_text: true, photo_alt: 'Quote over a wooden footbridge: The path reveals itself to those doing the work, even if they don\'t know where they\'re going.', writeup: '' },
+      margin_note: 'Yes. Keep doing the work.', photo_path: 'path-reveals.jpg', photo_has_text: true, photo_alt: 'Quote over a wooden footbridge: The path reveals itself to those doing the work, even if they don\'t know where they\'re going.', writeup: '' },
     { id: 'jp-q3', author_id: 'u-jray', kind: 'quote', title: '', body: 'Live your life like you\'ve got jellybeans in your pocket.',
       said_by: 'J. Ray', source_slug: 'highlights', color: 'yellow', backdrop: 'ink', stuck_count: 7, created_at: daysAgo(2, 4),
       photo_path: 'jellybeans.jpg', photo_has_text: true, photo_alt: 'Quote over a flower-covered bicycle: Live your life like you\'ve got jellybeans in your pocket.', writeup: '' },

@@ -158,6 +158,49 @@ export async function getPiece(id) {
   }
   return check(await sb.from('pieces').select(PIECE_SELECT).eq('id', id).maybeSingle());
 }
+// Teacher's margin note on a piece: { note, pen } (pen: green, red or blue). Quietly empty if it isn't set up yet.
+export async function marginNote(id) {
+  if (mode === 'demo') { const x = demo.pieces.find((q) => q.id === id); return { note: x?.margin_note || '', pen: x?.margin_pen || 'green' }; }
+  try {
+    const r = await sb.rpc('piece_margin', { p_id: id });
+    if (!r.error) return { note: r.data?.[0]?.note || '', pen: r.data?.[0]?.pen || 'green' };
+    const o = await sb.rpc('piece_margin_note', { p_id: id });   // before the pen-color update was run
+    return { note: o.error ? '' : (o.data || ''), pen: 'green' };
+  } catch { return { note: '', pen: 'green' }; }
+}
+export async function setMarginNote(id, note, pen = 'green') {
+  if (mode === 'demo') { Object.assign(demo.pieces.find((p) => p.id === id), { margin_note: note, margin_pen: pen }); return; }
+  check(await sb.rpc('admin_set_margin_note', { p_id: id, p_note: note, p_pen: pen }));
+}
+// Newest pieces that carry a margin note (the homepage "From the margins" row).
+export async function marginNotesRecent(limit = 4) {
+  if (mode === 'demo') return demo.pieces.filter((p) => p.margin_note).slice(0, limit).map((p) => ({ id: p.id, note: p.margin_note, pen: p.margin_pen || 'green', kind: p.kind, title: p.title, body: p.body, photo_path: p.photo_path, photo_has_text: p.photo_has_text }));
+  try { const r = await sb.rpc('margin_notes_recent', { p_limit: limit }); return r.error ? [] : (r.data || []); } catch { return []; }
+}
+
+// ---------- Phrase highlights (words a reader marked inside a piece) ----------
+// Counts of phrases that 2+ readers marked: [{ a, b, t, n }].
+export async function phraseCounts(pieceId) {
+  if (mode === 'demo') return [];
+  try { const r = await sb.rpc('phrase_highlight_counts', { p_piece: pieceId }); return r.error ? [] : (r.data || []).map((x) => ({ ...x, n: Number(x.n) })); } catch { return []; }
+}
+// The signed-in reader's own saved highlights (one piece, or all of them), newest first.
+export async function myPhrases(pieceId = null) {
+  const u = await currentUser(); if (!u || mode === 'demo') return [];
+  try {
+    let q = sb.from('phrase_highlights').select('piece_id,a,b,t,color,created_at').order('created_at', { ascending: false }).limit(400);
+    if (pieceId) q = q.eq('piece_id', pieceId);
+    const r = await q; return r.error ? [] : r.data;
+  } catch { return []; }
+}
+export async function addPhrase(pieceId, h) {
+  const u = await currentUser(); if (!u || mode === 'demo') return;
+  try { await sb.from('phrase_highlights').upsert({ piece_id: pieceId, user_id: u.id, a: h.a, b: h.b, t: h.t, color: h.c || 'yellow' }, { onConflict: 'user_id,piece_id,a,b', ignoreDuplicates: true }); } catch {}
+}
+export async function clearPhrases(pieceId) {
+  const u = await currentUser(); if (!u || mode === 'demo') return;
+  try { await sb.from('phrase_highlights').delete().eq('piece_id', pieceId).eq('user_id', u.id); } catch {}
+}
 // Email list signup from the homepage (anyone can add an address; only admins can read the list).
 export async function subscribe(email) {
   if (mode === 'demo') return;

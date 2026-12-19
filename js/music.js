@@ -110,7 +110,8 @@ function paint() {
   btn.setAttribute('aria-pressed', String(on));
   btn.textContent = on ? '♪ Sound on' : '♪ Sound off';
   const t = cur && cfg.tracks.find((x) => x.id === cur.id);
-  btn.title = on && t ? `Playing: ${t.label}. Tap to turn off.` : 'Tap to play soft background music.';
+  const by = document.getElementById('sound-by'); if (by) by.hidden = !on;
+  btn.title = on && t ? `Hummed by J. Ray · ${t.label}. Tap to turn off.` : 'Tap to play soft background music.';
 }
 
 async function toggle() {
