@@ -23,8 +23,8 @@ export const ABOUT = {
   signupLine: 'One good line or story in your inbox. No spam, and you can leave anytime.',
 };
 
-// The little note that opens when someone taps "hummed by J. Ray" next to the Sound button. Edit any time.
-export const HUM_STORY = 'Every loop starts as a hum, usually in the shower or stuck in traffic, whenever I\'m just passing time. I turn the tune into a few simple chords, styled like my favorite theme songs from the past. They\'re my own soundtracks to the worlds I imagine in my head when I\'m writing.';
+// The little note that opens when someone taps "Along the Way" next to the Sound button. Edit any time.
+export const HUM_STORY = 'These started as tunes I hum in traffic and in the shower. I rebuilt them with the sounds I remember. They\'re the soundtrack I hear while I write, and they found a place here along the way.';
 
 // Where people can write to you (shown on the Privacy page). Leave '' to hide the link.
 export const CONTACT_EMAIL = '';
