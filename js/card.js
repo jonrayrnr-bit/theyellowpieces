@@ -9,6 +9,12 @@ export const BACKDROPS = {
   ink:       { name: 'Lemon Dusk', bg: ['#242A33', '#15181C'], ink: '#F4F0E6', soft: '#F2D24A' },
   dusk:      { name: 'Dusk', bg: ['#F7C873', '#B76E79'], ink: '#2A1B20', soft: '#4A2E35' },
 };
+// How "yellowed" a card looks: it deepens as more readers keep a line, and slowly with time on the site.
+// 0 = fresh, 1 = well-loved. A quiet touch: most cards sit under 0.1.
+export function patina(p) {
+  const days = Math.max(0, (Date.now() - new Date(p?.created_at || Date.now()).getTime()) / 86400000);
+  return Math.min(1, Math.round(((Number(p?.stuck_count) || 0) / 30 * 0.7 + Math.min(days, 365) / 365 * 0.3) * 100) / 100);
+}
 const PHOTO_INK = { ink: '#F4F0E6', soft: '#E8D98A' };
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -17,7 +23,8 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 export function quoteCardHtml(p, { large = false, photo = '' } = {}) {
   const b = BACKDROPS[p.backdrop] || BACKDROPS.aged;
   const long = (p.body || '').length > 140;
-  return `<figure class="qcard ${photo ? 'photo' : ''} ${large ? 'qcard-lg' : ''} ${long ? 'qcard-long' : ''}" style="--qa:${b.bg[0]};--qb:${b.bg[1]};--qi:${b.ink};--qs:${b.soft}">
+  const pt = photo ? 0 : patina(p);
+  return `<figure class="qcard ${photo ? 'photo' : ''} ${large ? 'qcard-lg' : ''} ${long ? 'qcard-long' : ''} ${pt > 0.04 ? 'patina' : ''}" style="--qa:${b.bg[0]};--qb:${b.bg[1]};--qi:${b.ink};--qs:${b.soft};--pt:${pt}">
     ${photo ? `<img src="${esc(photo)}" alt="" loading="lazy">` : ''}
     <blockquote>${esc(p.body)}</blockquote>
     ${p.said_by ? `<figcaption>— ${esc(p.said_by)}</figcaption>` : ''}

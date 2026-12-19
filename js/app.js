@@ -1,8 +1,10 @@
 import * as db from './data.js';
-import { BACKDROPS, quoteCardHtml, quoteCardPng } from './card.js';
+import { BACKDROPS, quoteCardHtml, quoteCardPng, patina } from './card.js';
+import { enableHighlights } from './highlight.js';
 import { ABOUT, CONTACT_EMAIL, ANALYTICS_TOKEN } from './config.js';
 
 import { initMusic, musicForPiece, musicForPage } from './music.js';
+import { unzip } from './zip.js';
 import { applyMood, moodNow, isKept, toggleKept, keptIds, paintKeptCount, bindSwipe, unbindSwipe, swipeHintOnce, lineOfTheDay, wallpaperPng } from './extras.js';
 const main = document.getElementById('main');
 const accountEl = document.getElementById('account');
@@ -115,7 +117,7 @@ function setPieceBg(svg) {
 function photoHtml(p, { tone = true } = {}) {
   const src = esc(db.photoUrl(p.photo_path));
   const alt = esc(p.photo_alt || (p.photo_has_text ? p.body : ''));
-  if (p.photo_has_text) return `<figure class="media fit"><img class="blur" src="${src}" alt="" loading="lazy"><img class="main" src="${src}" alt="${alt}" loading="lazy"></figure>`;
+  if (p.photo_has_text) return `<figure class="media fit${patina(p) > 0.04 ? ' patina' : ''}" style="--pt:${patina(p)}"><img class="blur" src="${src}" alt="" loading="lazy"><img class="main" src="${src}" alt="${alt}" loading="lazy"></figure>`;
   return `<figure class="media ${tone ? 'tone' : ''}"><img src="${src}" alt="${alt}" loading="lazy"></figure>`;
 }
 // The visual for a piece inside a fixed frame (pair option, featured tile, card top).
@@ -511,7 +513,7 @@ function noteVisit(id) {
 async function viewPiece(id) {
   const p = await db.getPiece(id);
   if (!p) { main.innerHTML = `<p class="empty">That piece isn't here. It may be private or deleted.</p>`; return; }
-  const [st, , user, comments, hl, cs, admin] = await Promise.all([db.myStuck([p.id]), loadReactions([p.id]), db.currentUser(), db.comments(p.id), db.highlightsFor(p.id), db.colors(), db.isAdmin()]);
+  const [st, , user, comments, hl, cs, admin, note] = await Promise.all([db.myStuck([p.id]), loadReactions([p.id]), db.currentUser(), db.comments(p.id), db.highlightsFor(p.id), db.colors(), db.isAdmin(), db.marginNote(p.id)]);
   const mine = user && user.id === p.author_id;
   const k = KINDS[p.kind];
   noteVisit(p.id);
@@ -544,6 +546,7 @@ async function viewPiece(id) {
       ${content}
       ${p.passage ? `<div class="excerpt"><p>An excerpt from <i>${esc(p.from_title || 'a longer piece')}</i></p>
         <a class="btn-dark" href="#/passage/${esc(p.id)}">Read the passage →</a></div>` : ''}
+      ${note ? `<aside class="margin-note" aria-label="A note from J. Ray"><span class="mn-check" aria-hidden="true">✓</span><p>${esc(note)}</p><small>— J. Ray</small></aside>` : ''}
       ${byline(p)}
       <div class="actions">
         ${stuckBtn(p, st.has(p.id))}${rxHtml(p.id)}
@@ -577,6 +580,15 @@ async function viewPiece(id) {
 
   if (p.image_svg) setPieceBg(p.image_svg);
   musicForPiece(p);
+  enableHighlights(main.querySelector('.sheet .qcard:not(.photo) blockquote, .sheet .qcard.photo blockquote, .sheet .prose'), p, {
+    onShare: async (text) => {
+      try {
+        const blob = await quoteCardPng({ ...p, body: text, backdrop: p.backdrop || 'ink' }, { photo: p.photo_has_text ? '' : db.photoUrl(p.photo_path) });
+        const file = new File([blob], 'yellow-piece-line.png', { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch {} }
+        else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+      } catch { toast('Couldn\'t make a card from that line.'); }
+    } });
   const more = main.querySelector('[data-more]');
   const goNext = async () => {
     if (more) more.disabled = true;
@@ -1008,9 +1020,9 @@ async function viewAdmin() {
 
     <section class="paper stack" id="batch-cards">
       <h2 class="section-title">Add many quote cards at once</h2>
-      <p class="hint">Drop a whole batch of finished quote-card pictures here (or choose them). Each one is resized for the web and posted as a quote with the words already in the picture. Drop the batch's list file (.csv) in with the pictures to fill in each full line automatically, or type the lines yourself; otherwise the file name is used.</p>
-      <label class="dropzone" id="bc-drop" for="bc-files"><b>Drag your quote cards here</b><span>or click to choose them (as many as you like)</span></label>
-      <input id="bc-files" class="sr" type="file" accept="image/*,.csv" multiple>
+      <p class="hint">Drop a whole batch here: the batch's .zip file, or the finished quote-card pictures themselves. Each one is resized for the web and posted as a quote with the words already in the picture. Drop the batch's list file (.csv) in with the pictures to fill in each full line automatically, or type the lines yourself; otherwise the file name is used.</p>
+      <label class="dropzone" id="bc-drop" for="bc-files"><b>Drag your batch (.zip) or quote cards here</b><span>or click to choose them (as many as you like)</span></label>
+      <input id="bc-files" class="sr" type="file" accept="image/*,.csv,.zip,application/zip" multiple>
       <div id="bc-list"></div>
       <label class="check" id="bc-opts" hidden><input type="checkbox" id="bc-feat"> Feature the first one on the homepage</label>
       <div class="actions"><button class="btn" type="button" id="bc-post" hidden>Post all</button><button class="btn-ghost" type="button" id="bc-clear" hidden>Clear</button></div>
@@ -1088,6 +1100,9 @@ async function viewAdmin() {
       list.querySelectorAll('[data-bc-rm]').forEach((el) => el.onclick = () => { files.splice(Number(el.dataset.bcRm), 1); draw(); });
     };
     const add = async (fl) => {
+      const all = [];
+      for (const f of fl) { if (/\.zip$/i.test(f.name)) { try { all.push(...await unzip(f)); } catch { bmsg.textContent = `Could not open ${f.name}. Try dropping the pictures directly.`; } } else all.push(f); }
+      fl = all;
       for (const file of fl) if (/\.csv$/i.test(file.name)) { const rows = parseCsv((await file.text()).replace(/^\uFEFF/, ''));
         const h = rows[0].map((x) => x.trim().toLowerCase()), qi = h.indexOf('quote'), fi = h.indexOf('file');
         if (qi > -1 && fi > -1) rows.slice(1).forEach((r) => { if (r[fi]) lines.set(r[fi].trim(), r[qi].trim()); }); }
@@ -1208,7 +1223,7 @@ async function viewEdit(id) {
   if (!(await db.isAdmin())) { main.innerHTML = `<p class="empty">Only site admins can edit pieces.</p>`; return; }
   const p = await db.getPiece(id);
   if (!p) { main.innerHTML = `<p class="empty">That piece isn't here.</p>`; return; }
-  const [cs, srcs] = await Promise.all([db.colors(), db.sources()]);
+  const [cs, srcs, curNote] = await Promise.all([db.colors(), db.sources(), db.marginNote(p.id)]);
   document.title = `Edit · The Yellow Pieces`;
   const k = KINDS[p.kind];
   const field = (id, lbl, val, { area = false, rows = 3, max = 140, hint = '' } = {}) => `<label for="${id}">${lbl}${hint ? ` <span class="opt">${hint}</span>` : ''}</label>
@@ -1232,6 +1247,7 @@ async function viewEdit(id) {
       ${field('e-passage', 'The passage', p.passage, { area: true, rows: 7, max: 6000, hint: '(the paragraph or so around the line; blank lines split paragraphs; the line is highlighted automatically)' })}
       ${field('e-fullurl', 'Full piece link', p.from_piece_id ? location.origin + location.pathname + '#/p/' + p.from_piece_id : '', { max: 300, hint: '(paste its page address once it is posted; leave blank until then)' })}
     </fieldset>` : ''}
+    ${field('e-note', 'Margin note', curNote || '', { area: true, rows: 2, max: 300, hint: '(optional: a short note from you, shown in green pen beside the piece)' })}
     ${colorPicker(cs, p.color)}
     <label class="check"><input type="checkbox" id="e-feat" ${p.featured ? 'checked' : ''}> Feature it on the homepage</label>
 
@@ -1297,6 +1313,7 @@ async function viewEdit(id) {
         if (url && !m) throw new Error('That link doesn\'t look like a piece address (it should end in #/p/…).');
         await db.setPassage(p.id, { from_title: val('e-from').trim(), passage: val('e-passage').trim(), from_piece_id: m ? m[1] : null });
       }
+      if (f.querySelector('#e-note') && val('e-note').trim() !== (curNote || '').trim()) await db.setMarginNote(p.id, val('e-note').trim());
       if (val('e-kind') && val('e-kind') !== p.kind) await db.setPieceKind(p.id, val('e-kind'));
 
       const media = { featured: f.querySelector('#e-feat').checked, photo_alt: val('e-alt').trim(), photo_has_text: f.querySelector('#e-text').checked };

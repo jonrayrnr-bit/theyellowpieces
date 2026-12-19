@@ -158,6 +158,15 @@ export async function getPiece(id) {
   }
   return check(await sb.from('pieces').select(PIECE_SELECT).eq('id', id).maybeSingle());
 }
+// Teacher's margin note on a piece (a short note from the site's admin). Quietly nothing if it isn't set up yet.
+export async function marginNote(id) {
+  if (mode === 'demo') return demo.pieces.find((x) => x.id === id)?.margin_note || '';
+  try { const { data, error } = await sb.rpc('piece_margin_note', { p_id: id }); return error ? '' : (data || ''); } catch { return ''; }
+}
+export async function setMarginNote(id, note) {
+  if (mode === 'demo') { Object.assign(demo.pieces.find((p) => p.id === id), { margin_note: note }); return; }
+  check(await sb.rpc('admin_set_margin_note', { p_id: id, p_note: note }));
+}
 // Email list signup from the homepage (anyone can add an address; only admins can read the list).
 export async function subscribe(email) {
   if (mode === 'demo') return;
