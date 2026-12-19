@@ -3,6 +3,8 @@ import { BACKDROPS, quoteCardHtml, quoteCardPng } from './card.js';
 import { ABOUT, CONTACT_EMAIL, ANALYTICS_TOKEN } from './config.js';
 
 import { initMusic, musicForPiece, musicForPage } from './music.js';
+import { paintIn } from './reveal.js';
+import { unzip } from './zip.js';
 import { applyMood, moodNow, isKept, toggleKept, keptIds, paintKeptCount, bindSwipe, unbindSwipe, swipeHintOnce, lineOfTheDay, wallpaperPng } from './extras.js';
 const main = document.getElementById('main');
 const accountEl = document.getElementById('account');
@@ -1008,9 +1010,9 @@ async function viewAdmin() {
 
     <section class="paper stack" id="batch-cards">
       <h2 class="section-title">Add many quote cards at once</h2>
-      <p class="hint">Drop a whole batch of finished quote-card pictures here (or choose them). Each one is resized for the web and posted as a quote with the words already in the picture. Drop the batch's list file (.csv) in with the pictures to fill in each full line automatically, or type the lines yourself; otherwise the file name is used.</p>
-      <label class="dropzone" id="bc-drop" for="bc-files"><b>Drag your quote cards here</b><span>or click to choose them (as many as you like)</span></label>
-      <input id="bc-files" class="sr" type="file" accept="image/*,.csv" multiple>
+      <p class="hint">Drop a whole batch here: the batch's .zip file, or the finished quote-card pictures themselves. Each one is resized for the web and posted as a quote with the words already in the picture. Drop the batch's list file (.csv) in with the pictures to fill in each full line automatically, or type the lines yourself; otherwise the file name is used.</p>
+      <label class="dropzone" id="bc-drop" for="bc-files"><b>Drag your batch (.zip) or quote cards here</b><span>or click to choose them (as many as you like)</span></label>
+      <input id="bc-files" class="sr" type="file" accept="image/*,.csv,.zip,application/zip" multiple>
       <div id="bc-list"></div>
       <label class="check" id="bc-opts" hidden><input type="checkbox" id="bc-feat"> Feature the first one on the homepage</label>
       <div class="actions"><button class="btn" type="button" id="bc-post" hidden>Post all</button><button class="btn-ghost" type="button" id="bc-clear" hidden>Clear</button></div>
@@ -1088,6 +1090,9 @@ async function viewAdmin() {
       list.querySelectorAll('[data-bc-rm]').forEach((el) => el.onclick = () => { files.splice(Number(el.dataset.bcRm), 1); draw(); });
     };
     const add = async (fl) => {
+      const all = [];
+      for (const f of fl) { if (/\.zip$/i.test(f.name)) { try { all.push(...await unzip(f)); } catch { bmsg.textContent = `Could not open ${f.name}. Try dropping the pictures directly.`; } } else all.push(f); }
+      fl = all;
       for (const file of fl) if (/\.csv$/i.test(file.name)) { const rows = parseCsv((await file.text()).replace(/^\uFEFF/, ''));
         const h = rows[0].map((x) => x.trim().toLowerCase()), qi = h.indexOf('quote'), fi = h.indexOf('file');
         if (qi > -1 && fi > -1) rows.slice(1).forEach((r) => { if (r[fi]) lines.set(r[fi].trim(), r[qi].trim()); }); }
@@ -1403,6 +1408,7 @@ async function route() {
   }
   main.removeAttribute('aria-busy');
   if (parts[0] !== 'p') musicForPage();
+  paintIn(main);
   if (anchor) document.getElementById(anchor)?.scrollIntoView();
 }
 

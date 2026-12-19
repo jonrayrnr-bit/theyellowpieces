@@ -462,3 +462,24 @@ html[data-mood="night"] { --glow: rgba(90, 130, 210, 0.13); }
 @media (max-width: 640px) { .lod { flex-direction: column; align-items: stretch; text-align: left; } .lod-vis { width: 100%; max-width: 360px; margin: 0 auto; } }
 #kept-link { font-weight: 600; text-decoration: none; padding: 8px 4px; color: var(--lemon); }
 [data-keep][aria-pressed="true"] { border-color: var(--lemon); color: var(--lemon); }
+
+/* ---------- paint-in (js/reveal.js): blank paper, then the picture blooms in ---------- */
+@property --rv { syntax: '<number>'; inherits: true; initial-value: 1; }
+.rv-wait { --rv: 0; background: #F3EBD6 !important; }
+.rv-wait > img, .rv-wait > .media {
+  -webkit-mask-image: radial-gradient(circle at 28% 34%, #000 calc(var(--rv) * 125% - 22%), transparent calc(var(--rv) * 125%)),
+    radial-gradient(circle at 74% 62%, #000 calc(var(--rv) * 125% - 22%), transparent calc(var(--rv) * 125%)),
+    radial-gradient(circle at 46% 86%, #000 calc(var(--rv) * 125% - 22%), transparent calc(var(--rv) * 125%));
+  mask-image: radial-gradient(circle at 28% 34%, #000 calc(var(--rv) * 125% - 22%), transparent calc(var(--rv) * 125%)),
+    radial-gradient(circle at 74% 62%, #000 calc(var(--rv) * 125% - 22%), transparent calc(var(--rv) * 125%)),
+    radial-gradient(circle at 46% 86%, #000 calc(var(--rv) * 125% - 22%), transparent calc(var(--rv) * 125%));
+  filter: blur(calc((1 - var(--rv)) * 16px)) saturate(calc(0.55 + var(--rv) * 0.45));
+}
+.rv-wait.qcard.photo::after { opacity: calc(var(--rv) * var(--rv)); }
+.rv-wait.qcard.photo blockquote, .rv-wait.qcard.photo figcaption { opacity: 0; }
+.rv-wait::before { opacity: 0; }
+.rv-go { animation: rv-paint 3.6s cubic-bezier(0.45, 0.05, 0.35, 1) both; }
+.rv-go.qcard.photo blockquote, .rv-go.qcard.photo figcaption { animation: rv-words 1s ease 2.5s both; }
+.rv-go.qcard.photo::before { animation: rv-words 1s ease 2.5s both; }
+@keyframes rv-paint { from { --rv: 0; } to { --rv: 1; } }
+@keyframes rv-words { from { opacity: 0; } to { opacity: 1; } }
