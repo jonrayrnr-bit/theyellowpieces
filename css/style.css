@@ -200,7 +200,7 @@ a:hover .tone::after, a:focus-visible .tone::after, .tone:hover::after { opacity
 /* ---------- quote cards (live text, so the words always fit the frame) ---------- */
 .qcard { --qa: #f6eccf; --qb: #e9d9ac; --qi: #2e2618; --qs: #6e5f3e; margin: 0; position: relative; aspect-ratio: 4 / 5;
   display: flex; flex-direction: column; justify-content: center; padding: 14% 11%; border-radius: 14px;
-  background: var(--mood-layer, linear-gradient(transparent, transparent)), radial-gradient(ellipse at center, transparent 45%, rgba(0, 0, 0, 0.18) 100%), linear-gradient(135deg, var(--qa), var(--qb));
+  background: var(--tex-layer, linear-gradient(transparent, transparent)), var(--mood-layer, linear-gradient(transparent, transparent)), radial-gradient(ellipse at center, transparent 45%, rgba(0, 0, 0, 0.18) 100%), linear-gradient(135deg, var(--qa), var(--qb));
   color: var(--qi); overflow: hidden; container-type: inline-size; }
 .qcard::before { content: '\201C'; position: absolute; top: -0.12em; left: 0.08em; font: italic 9rem/1 var(--serif); color: var(--qs); opacity: 0.3; z-index: 1; }
 .qcard blockquote { margin: 0; font: italic 400 clamp(1.15rem, 7.5cqi, 2.4rem)/1.32 var(--serif); position: relative; z-index: 1; }
@@ -520,3 +520,13 @@ mark.rh.sharer { box-shadow: 0 0 0 1px rgba(0,0,0,.08); }
 .qcard[data-mood="whisper-walk-10-majestic"] { --mood-layer: radial-gradient(ellipse at 50% 100%, rgba(110, 70, 120, 0.22), rgba(190, 140, 70, 0.20) 80%); }
 /* the part that spoke to the sharer: highlighter plus a hand-drawn underline */
 mark.rh.sharer { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 6' preserveAspectRatio='none'%3E%3Cpath d='M1 4 C8 1 14 6 22 3 S38 1 46 4 S56 3 59 2' fill='none' stroke='%23b6891a' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E"), linear-gradient(transparent 12%, color-mix(in srgb, var(--hc, #F2D24A) 85%, transparent) 12%, color-mix(in srgb, var(--hc, #F2D24A) 85%, transparent) 92%, transparent 92%); background-repeat: no-repeat, no-repeat; background-size: 100% 0.32em, 100% 100%; background-position: 0 100%, 0 0; box-shadow: none; }
+
+/* paper by the kind of words: where the line came from */
+.qcard[data-paper="wisdom-passed-down"] { box-shadow: inset 16px 0 18px -14px rgba(60, 40, 10, 0.4);
+  --tex-layer: radial-gradient(circle at 18% 22%, rgba(140, 95, 30, 0.18) 0 4px, transparent 5px), radial-gradient(circle at 78% 34%, rgba(140, 95, 30, 0.14) 0 6px, transparent 7px), radial-gradient(circle at 62% 82%, rgba(140, 95, 30, 0.16) 0 5px, transparent 6px), radial-gradient(circle at 30% 70%, rgba(140, 95, 30, 0.12) 0 3px, transparent 4px); }
+.qcard[data-paper="family-motto"] { outline: 2px dashed rgba(110, 80, 40, 0.4); outline-offset: -14px; }
+.qcard[data-paper="people-in-my-life"] { --tex-layer: linear-gradient(transparent 12.5%, rgba(200, 70, 70, 0.34) 12.5% calc(12.5% + 2px), transparent calc(12.5% + 2px)); }
+.qcard[data-paper="helpful-words"] { --tex-layer: linear-gradient(to top left, rgba(255, 255, 255, 0.35) 0 5%, rgba(0, 0, 0, 0.16) 5% 6%, transparent 6%); }
+.qcard[data-paper="surprising-time"] { --tex-layer: linear-gradient(transparent calc(33.3% - 1px), rgba(80, 50, 10, 0.12) calc(33.3% - 1px) calc(33.3% + 1px), rgba(255, 255, 255, 0.14) calc(33.3% + 1px) calc(33.3% + 14px), transparent calc(33.3% + 14px)), linear-gradient(transparent calc(66.6% - 1px), rgba(80, 50, 10, 0.12) calc(66.6% - 1px) calc(66.6% + 1px), rgba(255, 255, 255, 0.14) calc(66.6% + 1px) calc(66.6% + 14px), transparent calc(66.6% + 14px)); }
+.qcard[data-paper="highlights"] { --tex-layer: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0.26) 0 5px, transparent 6px) 3% 0 / 24px 12.5% repeat-y; }
+.qcard[data-paper="old-words-young-mouths"] { --tex-layer: repeating-linear-gradient(transparent 0 4.5em, rgba(90, 140, 200, 0.26) 4.5em calc(4.5em + 2px)); }
