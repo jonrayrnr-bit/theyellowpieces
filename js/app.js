@@ -1,7 +1,7 @@
 import * as db from './data.js';
 import { BACKDROPS, quoteCardHtml, quoteCardPng, patina } from './card.js';
-import { enableHighlights } from './highlight.js';
-import { ABOUT, CONTACT_EMAIL, ANALYTICS_TOKEN } from './config.js';
+import { enableHighlights, allHighlights, highlightCount } from './highlight.js';
+import { ABOUT, CONTACT_EMAIL, ANALYTICS_TOKEN, HUM_STORY } from './config.js';
 
 import { initMusic, musicForPiece, musicForPage } from './music.js';
 import { unzip } from './zip.js';
@@ -227,8 +227,8 @@ function stopPickTimer() { if (pickTimer) { clearInterval(pickTimer); pickTimer 
 
 async function viewHome() {
   const rowKinds = ['quote', 'piece', 'poem', 'line', 'photo'];
-  const [pairList, feat, hot, allQuotes, ...kindLists] = await Promise.all([
-    db.pairs(), db.featured(3), db.feed({ sort: 'hot', limit: 40 }), db.feed({ kind: 'quote', sort: 'new', limit: 300 }),
+  const [margins, pairList, feat, hot, allQuotes, ...kindLists] = await Promise.all([
+    db.marginNotesRecent(4), db.pairs(), db.featured(3), db.feed({ sort: 'hot', limit: 40 }), db.feed({ kind: 'quote', sort: 'new', limit: 300 }),
     ...rowKinds.map((k) => db.feed({ kind: k, sort: 'new', limit: 3 })),
   ]);
   const byKind = Object.fromEntries(rowKinds.map((k, i) => [k, kindLists[i]]));
@@ -255,6 +255,9 @@ async function viewHome() {
         <span class="acts"><span>${p.stuck_count} stuck with it</span><span>${p.comment_count || 0} replies</span></span></span>` : ''}</a>`;
   };
 
+  const marginsHtml = margins.length ? `<section aria-labelledby="sec-margins"><div class="sec-head"><div><p class="kicker">In pen</p><h2 class="section-title" id="sec-margins">From the margins</h2></div>
+      <a class="sec-all" href="#/well-loved">Well-loved pieces →</a></div>
+      <ul class="margin-row">${margins.map((m) => `<li><a class="margin-note pen-${esc(m.pen)}" href="#/p/${esc(m.id)}"><span class="mn-check" aria-hidden="true">${{ red: '✗', blue: '?' }[m.pen] || '✓'}</span><p>${esc(m.note)}</p><small>on “${esc(excerpt(m.title || m.body, 70))}”</small></a></li>`).join('')}</ul></section>` : '';
   const lod = lineOfTheDay(allQuotes);
   const hello = moodNow().hello;
   const lodHtml = lod ? `<section class="lod" aria-labelledby="lod-h"><a class="lod-vis" href="#/p/${esc(lod.id)}" aria-label="${esc(label(lod))}">${visualHtml(lod) ? `<div class="media-box">${visualHtml(lod)}</div>` : ''}</a>
@@ -272,6 +275,8 @@ async function viewHome() {
       <div><p class="kicker">From ${esc(ABOUT.name)}</p><h2 class="section-title" id="from-h">${esc(ABOUT.headline)}</h2>
         ${ABOUT.bio.map((t) => `<p>${esc(t)}</p>`).join('')}
         <a class="sec-all" href="#/about">Why yellow? →</a></div></div></section>
+
+    ${marginsHtml}
 
     ${await row('piece', 'Prose and pieces')}
     ${await row('poem', 'Poems and songs')}
@@ -514,6 +519,7 @@ async function viewPiece(id) {
   const p = await db.getPiece(id);
   if (!p) { main.innerHTML = `<p class="empty">That piece isn't here. It may be private or deleted.</p>`; return; }
   const [st, , user, comments, hl, cs, admin, note] = await Promise.all([db.myStuck([p.id]), loadReactions([p.id]), db.currentUser(), db.comments(p.id), db.highlightsFor(p.id), db.colors(), db.isAdmin(), db.marginNote(p.id)]);
+  const [phCounts, myPh] = await Promise.all([db.phraseCounts(p.id), db.myPhrases(p.id)]);
   const mine = user && user.id === p.author_id;
   const k = KINDS[p.kind];
   noteVisit(p.id);
@@ -546,7 +552,8 @@ async function viewPiece(id) {
       ${content}
       ${p.passage ? `<div class="excerpt"><p>An excerpt from <i>${esc(p.from_title || 'a longer piece')}</i></p>
         <a class="btn-dark" href="#/passage/${esc(p.id)}">Read the passage →</a></div>` : ''}
-      ${note ? `<aside class="margin-note" aria-label="A note from J. Ray"><span class="mn-check" aria-hidden="true">✓</span><p>${esc(note)}</p><small>— J. Ray</small></aside>` : ''}
+      ${note.note ? `<aside class="margin-note pen-${esc(note.pen)}" aria-label="A note from J. Ray"><span class="mn-check" aria-hidden="true">${{ red: '✗', blue: '?' }[note.pen] || '✓'}</span><p>${esc(note.note)}</p><small>— J. Ray${user ? ' · <a href="#comment-form" data-reply-note>Reply to this note</a>' : ''}</small></aside>` : ''}
+      ${patina(p) > 0.5 && p.stuck_count > 0 ? `<p class="well-loved">Gone yellow at the edges: stuck with ${p.stuck_count} ${p.stuck_count === 1 ? 'reader' : 'readers'}. <a href="#/well-loved">More well-loved pieces →</a></p>` : ''}
       ${byline(p)}
       <div class="actions">
         ${stuckBtn(p, st.has(p.id))}${rxHtml(p.id)}
@@ -581,6 +588,8 @@ async function viewPiece(id) {
   if (p.image_svg) setPieceBg(p.image_svg);
   musicForPiece(p);
   enableHighlights(main.querySelector('.sheet .qcard:not(.photo) blockquote, .sheet .qcard.photo blockquote, .sheet .prose'), p, {
+    colors: cs, counts: phCounts, remote: myPh, onCount: toast,
+    remoteApi: { add: (h) => db.addPhrase(p.id, h), clear: () => db.clearPhrases(p.id) },
     onShare: async (text) => {
       try {
         const blob = await quoteCardPng({ ...p, body: text, backdrop: p.backdrop || 'ink' }, { photo: p.photo_has_text ? '' : db.photoUrl(p.photo_path) });
@@ -589,6 +598,11 @@ async function viewPiece(id) {
         else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
       } catch { toast('Couldn\'t make a card from that line.'); }
     } });
+  main.querySelector('[data-reply-note]')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    const ta = document.querySelector('#comment-form textarea');
+    if (ta) { if (!ta.value) ta.value = 'About your note: '; ta.scrollIntoView({ behavior: 'smooth', block: 'center' }); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+  });
   const more = main.querySelector('[data-more]');
   const goNext = async () => {
     if (more) more.disabled = true;
@@ -818,6 +832,47 @@ async function viewKept() {
   const list = (await Promise.all(ids.map((id) => db.getPiece(id).catch(() => null)))).filter(Boolean);
   main.innerHTML = `<header class="page-head"><h1>Kept</h1><p class="lede">Your saved yellow pieces. They live on this device only; nobody else sees them.</p></header>
     ${list.length ? await cards(list, '') : `<p class="empty">Nothing kept yet. Tap “♡ Keep this” on a piece you want to come back to.</p>`}`;
+}
+
+async function viewWellLoved() {
+  document.title = 'Well-loved · The Yellow Pieces';
+  const list = (await db.feed({ sort: 'top', limit: 60 })).filter((p) => p.stuck_count > 0)
+    .sort((a, b) => patina(b) - patina(a) || b.stuck_count - a.stuck_count).slice(0, 24);
+  main.innerHTML = `<header class="page-head"><h1>Well-loved</h1><p class="lede">The pieces that have gone yellow at the edges: the ones readers kept coming back to, and the ones that stuck the longest.</p></header>
+    ${list.length ? await cards(list, '') : '<p class="empty">Nothing has yellowed yet. Give it time.</p>'}`;
+}
+
+async function viewHighlights() {
+  document.title = 'Highlights · The Yellow Pieces';
+  const user = await db.currentUser();
+  const mine = user ? await db.myPhrases() : [];
+  const local = allHighlights();
+  const byPiece = {};
+  for (const [id, arr] of Object.entries(local)) byPiece[id] = arr.map((h) => ({ t: h.t, c: h.c || 'yellow', a: h.a }));
+  for (const r of mine) { const arr = (byPiece[r.piece_id] ||= []); if (!arr.some((h) => h.t === r.t && h.a === r.a)) arr.push({ t: r.t, c: r.color, a: r.a }); }
+  const ids = Object.keys(byPiece);
+  const [cs, pieces] = await Promise.all([db.colors(), Promise.all(ids.map((id) => db.getPiece(id).catch(() => null)))]);
+  const hex = (slug) => cs.find((c) => c.slug === slug)?.hex || '#F2D24A';
+  const blocks = pieces.map((p, i) => p ? `<section class="hl-shelf-piece"><h2 class="sub"><a href="#/p/${esc(p.id)}">${esc(p.title || excerpt(p.body, 60))}</a></h2>
+    ${byPiece[ids[i]].sort((x, y) => x.a - y.a).map((h) => `<p class="hl-line"><mark class="rh" style="--hc:${esc(hex(h.c))}">${esc(h.t)}</mark></p>`).join('')}</section>` : '').join('');
+  main.innerHTML = `<header class="page-head"><h1>Highlights</h1><p class="lede">${user ? 'Words you marked, kept with your account so they follow you from device to device.' : 'Words you marked. They live on this device; <a href="#/signin">sign in</a> and they follow you everywhere.'}</p></header>
+    ${blocks || '<p class="empty">Nothing highlighted yet. Select words inside any piece and tap Highlight.</p>'}`;
+}
+
+function paintHlLink() {
+  const el = document.getElementById('hl-link'); if (!el) return;
+  const n = highlightCount(); el.hidden = n === 0; el.textContent = `✎ Highlights ${n}`;
+}
+
+function initHumNote() {
+  const by = document.getElementById('sound-by'); if (!by) return;
+  let pop = document.getElementById('hum-pop');
+  if (!pop) { pop = document.createElement('div'); pop.id = 'hum-pop'; pop.className = 'hum-pop'; pop.hidden = true; pop.setAttribute('role', 'note'); document.body.appendChild(pop); }
+  by.onclick = () => {
+    pop.hidden = !pop.hidden; by.setAttribute('aria-expanded', String(!pop.hidden));
+    if (!pop.hidden) { pop.textContent = HUM_STORY; const r = by.getBoundingClientRect(); pop.style.top = (r.bottom + 8) + 'px'; pop.style.left = Math.max(8, Math.min(r.left, innerWidth - 320)) + 'px'; }
+  };
+  document.addEventListener('click', (e) => { if (!pop.hidden && e.target !== by && !pop.contains(e.target)) { pop.hidden = true; by.setAttribute('aria-expanded', 'false'); } });
 }
 
 function viewAbout() {
@@ -1223,7 +1278,8 @@ async function viewEdit(id) {
   if (!(await db.isAdmin())) { main.innerHTML = `<p class="empty">Only site admins can edit pieces.</p>`; return; }
   const p = await db.getPiece(id);
   if (!p) { main.innerHTML = `<p class="empty">That piece isn't here.</p>`; return; }
-  const [cs, srcs, curNote] = await Promise.all([db.colors(), db.sources(), db.marginNote(p.id)]);
+  const [cs, srcs, curMargin] = await Promise.all([db.colors(), db.sources(), db.marginNote(p.id)]);
+  const curNote = curMargin.note, curPen = curMargin.pen;
   document.title = `Edit · The Yellow Pieces`;
   const k = KINDS[p.kind];
   const field = (id, lbl, val, { area = false, rows = 3, max = 140, hint = '' } = {}) => `<label for="${id}">${lbl}${hint ? ` <span class="opt">${hint}</span>` : ''}</label>
@@ -1247,7 +1303,9 @@ async function viewEdit(id) {
       ${field('e-passage', 'The passage', p.passage, { area: true, rows: 7, max: 6000, hint: '(the paragraph or so around the line; blank lines split paragraphs; the line is highlighted automatically)' })}
       ${field('e-fullurl', 'Full piece link', p.from_piece_id ? location.origin + location.pathname + '#/p/' + p.from_piece_id : '', { max: 300, hint: '(paste its page address once it is posted; leave blank until then)' })}
     </fieldset>` : ''}
-    ${field('e-note', 'Margin note', curNote || '', { area: true, rows: 2, max: 300, hint: '(optional: a short note from you, shown in green pen beside the piece)' })}
+    ${field('e-note', 'Margin note', curNote || '', { area: true, rows: 2, max: 300, hint: '(optional: a short note from you, shown in pen beside the piece)' })}
+    <div class="field"><label class="label" for="e-pen">Pen color</label><select id="e-pen">
+      ${[['green', 'Green: yes, this is true'], ['red', 'Red: I\'d argue with this'], ['blue', 'Blue: a question to think about']].map(([v, t]) => `<option value="${v}" ${curPen === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
     ${colorPicker(cs, p.color)}
     <label class="check"><input type="checkbox" id="e-feat" ${p.featured ? 'checked' : ''}> Feature it on the homepage</label>
 
@@ -1313,7 +1371,7 @@ async function viewEdit(id) {
         if (url && !m) throw new Error('That link doesn\'t look like a piece address (it should end in #/p/…).');
         await db.setPassage(p.id, { from_title: val('e-from').trim(), passage: val('e-passage').trim(), from_piece_id: m ? m[1] : null });
       }
-      if (f.querySelector('#e-note') && val('e-note').trim() !== (curNote || '').trim()) await db.setMarginNote(p.id, val('e-note').trim());
+      if (f.querySelector('#e-note') && (val('e-note').trim() !== (curNote || '').trim() || val('e-pen') !== curPen)) await db.setMarginNote(p.id, val('e-note').trim(), val('e-pen'));
       if (val('e-kind') && val('e-kind') !== p.kind) await db.setPieceKind(p.id, val('e-kind'));
 
       const media = { featured: f.querySelector('#e-feat').checked, photo_alt: val('e-alt').trim(), photo_has_text: f.querySelector('#e-text').checked };
@@ -1404,6 +1462,8 @@ async function route() {
     else if (parts[0] === 'share' && parts[1] && KINDS[parts[1]] && !HIDDEN.has(parts[1]) && !UNDER_CONSTRUCTION.has(parts[1])) await viewShare(parts[1]);
     else if (parts[0] === 'share') await viewShareChooser();
     else if (parts[0] === 'kept') await viewKept();
+    else if (parts[0] === 'highlights') await viewHighlights();
+    else if (parts[0] === 'well-loved') await viewWellLoved();
     else if (parts[0] === 'about') viewAbout();
     else if (parts[0] === 'privacy') viewPrivacy();
     else if (parts[0] === 'learn') viewLearn();
@@ -1459,6 +1519,8 @@ async function route() {
   initMusic();
   applyMood();
   paintKeptCount();
+  paintHlLink(); initHumNote();
+  document.addEventListener('yp-hl-change', paintHlLink);
   window.addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); });
   await route();
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

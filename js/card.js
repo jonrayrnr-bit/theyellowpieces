@@ -84,6 +84,17 @@ export async function quoteCardPng(p, { photo = '' } = {}) {
     ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
   }
 
+  if (!drewPhoto) {
+    const pt = patina(p);
+    if (pt > 0.04) {
+      ctx.save(); ctx.globalCompositeOperation = 'multiply';
+      const y = ctx.createRadialGradient(W / 2, H / 2, H * (0.7 - pt * 0.35), W / 2, H / 2, H * 0.85);
+      y.addColorStop(0, 'rgba(156,104,18,0)'); y.addColorStop(1, `rgba(156,104,18,${(pt * 0.36).toFixed(3)})`);
+      ctx.fillStyle = y; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = `rgba(214,168,54,${(pt * 0.1).toFixed(3)})`; ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+  }
   // big opening quote mark
   ctx.fillStyle = b.soft; ctx.globalAlpha = 0.35;
   ctx.font = 'italic 300px "Newsreader", Georgia, serif';
