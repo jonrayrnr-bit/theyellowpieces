@@ -502,3 +502,9 @@ span.rc { border-bottom: 2px dotted rgba(120, 90, 20, 0.45); cursor: help; }
 button.sound-by { background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline dotted; }
 .hum-pop { position: fixed; z-index: 60; max-width: 300px; padding: 12px 14px; background: #fffdf2; color: #2b2410; border: 1px solid #d9c98a; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.18); font: 0.95rem/1.45 var(--serif); }
 .hum-pop[hidden] { display: none; }
+
+.intro-share { font: italic 1.05rem var(--serif); color: var(--text-soft); margin: 10px 0 0; }
+.intro-share a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.spoke { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 6px 0 10px; }
+.spoke .linkish { background: none; border: 0; padding: 0; font: inherit; text-decoration: underline; cursor: pointer; color: inherit; }
+mark.rh.sharer { box-shadow: 0 0 0 1px rgba(0,0,0,.08); }

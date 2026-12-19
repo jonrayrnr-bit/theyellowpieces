@@ -41,7 +41,7 @@ function unwrapAll(root) {
   root.normalize();
 }
 
-export function enableHighlights(scope, piece, { onShare, colors = [], counts = [], remote = [], remoteApi = null, onCount } = {}) {
+export function enableHighlights(scope, piece, { onShare, colors = [], counts = [], remote = [], remoteApi = null, onCount, fixed = [] } = {}) {
   if (!scope) return;
   const id = piece.id;
   const hexOf = (slug) => (colors.find((c) => c.slug === slug)?.hex) || FALLBACK[slug] || FALLBACK.yellow;
@@ -49,6 +49,7 @@ export function enableHighlights(scope, piece, { onShare, colors = [], counts = 
   const apply = () => {
     unwrapAll(scope);
     const t = flat(scope);
+    for (const f of fixed) { const i = t.indexOf(f.t); if (i >= 0) wrapRange(scope, i, i + f.t.length, () => { const m = document.createElement('mark'); m.className = 'rh sharer'; m.style.setProperty('--hc', hexOf(f.c)); m.title = 'The part that spoke to the person who shared this'; return m; }); }
     for (const c of counts) if (t.slice(c.a, c.b) === c.t) wrapRange(scope, c.a, c.b, () => { const s = document.createElement('span'); s.className = 'rc'; s.dataset.n = c.n; s.title = `${c.n} readers highlighted this`; return s; });
     for (const h of read(id)) if (t.slice(h.a, h.b) === h.t) wrapRange(scope, h.a, h.b, () => { const m = document.createElement('mark'); m.className = 'rh'; m.style.setProperty('--hc', hexOf(h.c)); return m; });
   };
