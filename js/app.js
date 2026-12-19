@@ -1,5 +1,5 @@
 import * as db from './data.js';
-import { BACKDROPS, quoteCardHtml, quoteCardPng, patina } from './card.js';
+import { BACKDROPS, quoteCardHtml, quoteCardPng, patina, setCardPhotos } from './card.js';
 import { enableHighlights, allHighlights, highlightCount } from './highlight.js';
 import { ABOUT, CONTACT_EMAIL, ANALYTICS_TOKEN, HUM_STORY } from './config.js';
 
@@ -1530,7 +1530,9 @@ async function route() {
   setTiles(tp === 'beside' ? 'beside' : 'over');
   document.querySelectorAll('#tilepref [data-tiles]').forEach((b) => { b.onclick = () => setTiles(b.dataset.tiles); });
   await renderAccount();
-  await initMusic();
+  await Promise.all([initMusic(), (async () => {
+    try { const ph = await db.feed({ kind: 'photo', sort: 'new', limit: 24 }); setCardPhotos(ph.filter((x) => x.photo_path && !x.photo_has_text).map((x) => db.photoUrl(x.photo_path))); } catch {}
+  })()]);
   applyMood();
   paintKeptCount();
   paintHlLink(); initHumNote();
