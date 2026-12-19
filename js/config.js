@@ -24,7 +24,7 @@ export const ABOUT = {
 };
 
 // The little note that opens when someone taps "hummed by J. Ray" next to the Sound button. Edit any time.
-export const HUM_STORY = 'The music is mine. Each loop starts as a tune I hum into my phone, which I turn into a few simple chords. What you hear is my own voice, just dressed up a little.';
+export const HUM_STORY = 'Every loop starts as a hum, usually in the shower or stuck in traffic, whenever I\'m just passing time. I turn the tune into a few simple chords. Composed by me, hummed by me, dressed up a little.';
 
 // Where people can write to you (shown on the Privacy page). Leave '' to hide the link.
 export const CONTACT_EMAIL = '';
