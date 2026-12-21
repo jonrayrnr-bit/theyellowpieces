@@ -196,6 +196,13 @@ async function colorStrip(active) {
   </nav>`;
 }
 
+// Fisher-Yates shuffle (unbiased), returns a new array.
+function shuffled(a) {
+  const r = a.slice();
+  for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; }
+  return r;
+}
+
 // Paged grid: shows `size` cards and a "Load more" button while more exist.
 const pagers = new Map(); let pagerSeq = 0;
 async function pagedCards(fetchPage, empty, size = 24) {
@@ -232,7 +239,9 @@ async function viewHome() {
     ...rowKinds.map((k) => db.feed({ kind: k, sort: 'new', limit: 3 })),
   ]);
   const byKind = Object.fromEntries(rowKinds.map((k, i) => [k, kindLists[i]]));
-  const of = (kind, n) => (byKind[kind] || []).slice(0, n);
+  // Quotes are shown in random order on every load (no newest-first); the other rows stay newest-first.
+  const quotePool = shuffled(allQuotes);
+  const of = (kind, n) => (kind === 'quote' ? quotePool : byKind[kind] || []).slice(0, n);
   const featIds = new Set(feat.map((p) => p.id));
   const trending = hot.filter((p) => !featIds.has(p.id)).slice(0, 4);
   const row = async (kind, title) => {
@@ -413,17 +422,26 @@ function startPick(all) {
 
 async function viewSection(kind) {
   const k = KINDS[kind];
-  const sort = params().get('sort') || 'new';
+  // Quotes default to a fresh random order on every load; the other sections keep newest-first.
+  const isQuotes = kind === 'quote';
+  let sort = params().get('sort') || (isQuotes ? 'random' : 'new');
+  if (isQuotes && sort === 'new') sort = 'random';
   document.title = `${k.name} · The Yellow Pieces`;
   const tab = (s, label) => `<a href="#/${k.slug}?sort=${s}" ${sort === s ? 'aria-current="page"' : ''}>${label}</a>`;
+  let fetchPage = (o, n) => db.feed({ kind, sort, offset: o, limit: n });
+  if (isQuotes && sort === 'random') {
+    // Shuffle the whole pool once per load so "Load more" never repeats a card.
+    const pool = shuffled(await db.feed({ kind, sort: 'new', limit: 1000 }));
+    fetchPage = async (o, n) => pool.slice(o, o + n);
+  }
   main.innerHTML = `
     <header class="page-head">
       <h1>${esc(k.name)}</h1>
       <p class="lede">${esc(k.blurb)}</p>
-      <div class="head-row"><nav class="tabs" aria-label="Sort">${tab('new', 'Newest')}${tab('hot', 'Trending')}${tab('top', 'Most stuck')}</nav>
+      <div class="head-row"><nav class="tabs" aria-label="Sort">${isQuotes ? tab('random', 'Shuffled') : tab('new', 'Newest')}${tab('hot', 'Trending')}${tab('top', 'Most stuck')}</nav>
         <a class="btn" href="#/share/${kind}">${esc(k.cta)}</a></div>
     </header>
-    ${await pagedCards((o, n) => db.feed({ kind, sort, offset: o, limit: n }))}`;
+    ${await pagedCards(fetchPage)}`;
 }
 
 function viewSketches() {
