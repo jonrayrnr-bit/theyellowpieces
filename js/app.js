@@ -273,7 +273,7 @@ async function viewHome() {
       <div class="lod-text"><p class="kicker" id="lod-h">Line of the day</p><p class="lod-sub">${esc(new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }))}</p>
         <a class="btn" href="#/p/${esc(lod.id)}">Open it</a><p class="hint">Tap ♪ Sound at the top and it comes with its own music.</p></div></section>` : '';
   main.innerHTML = `<div class="home">
-    <section class="intro"><p class="kicker intro-hello">${esc(hello)}</p><p class="intro-line"><b>Highlight the best words in your life.</b> Great lines, words of wisdom, and the stories behind them: the pieces worth passing down.</p>
+    <section class="intro"><p class="kicker intro-hello">${esc(hello)}</p><p class="intro-line"><b>Highlight the best words in your life.</b> Favorite lines, words of wisdom, and the stories behind them: the pieces worth passing down.</p>
       <p class="intro-share">Found words that stuck with you? <a href="#/share/quote">Share them and highlight the part that hit.</a></p></section>
 
     ${lodHtml}
