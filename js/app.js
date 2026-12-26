@@ -1116,6 +1116,12 @@ async function viewAdmin() {
       <div id="bc-msg" aria-live="polite"></div>
     </section>
 
+    <section class="paper stack" id="site-backup">
+      <h2 class="section-title">Back up the site</h2>
+      <p class="hint">Downloads every piece on the site (words, titles, kinds, dates, picture names) as one file. Drop it into your "Writing Desk Backups" folder in Drive.</p>
+      <div class="actions"><button class="btn" type="button" id="sb-dl">Download site backup</button></div><div id="sb-msg" aria-live="polite"></div>
+    </section>
+
     <section class="paper stack" id="desk-import">
       <h2 class="section-title">Import from Writing Desk</h2>
       <p class="hint">Choose the file the Writing Desk exported ("Export ready"). You'll see each piece first, then post the ones you tick.</p>
@@ -1218,6 +1224,14 @@ async function viewAdmin() {
       if (ok) toast(`Posted ${ok} quote cards`);
     };
   }
+  document.getElementById('sb-dl').onclick = () => {
+    const out = { format: 'yellow-pieces-backup-v1', saved_at: new Date().toISOString(), count: recent.length,
+      pieces: recent.map((p) => ({ id: p.id, kind: p.kind, title: p.title || '', body: p.body || '', color: p.color, status: p.status, visibility: p.visibility, created_at: p.created_at, featured: !!p.featured, author: p.author?.username || '', photo_path: p.photo_path || '', from_title: p.from_title || '', passage: p.passage || '', image_svg: p.image_svg || '' })) };
+    const blob = new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `yellow-pieces-site-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    document.getElementById('sb-msg').textContent = `Saved ${recent.length} pieces.`;
+  };
   // Import from the Writing Desk: a JSON file of finished pieces, posted as you after a preview.
   const diFile = document.getElementById('di-file'), diList = document.getElementById('di-list'), diMsg = document.getElementById('di-msg');
   const DI_KINDS = ['piece', 'poem', 'line', 'story', 'humor'];
@@ -1229,13 +1243,15 @@ async function viewAdmin() {
     if (data.format !== 'writing-desk-v1' || !Array.isArray(data.pieces)) { diMsg.textContent = 'That file is not a Writing Desk export.'; return; }
     const have = new Set(recent.map((p) => (p.title || '').trim().toLowerCase()).filter(Boolean));
     const byTitle = new Map(recent.map((p) => [(p.title || '').trim().toLowerCase(), p]));
+    const nb = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const byBody = new Map(recent.filter((p) => p.body).map((p) => [nb(p.body), p]));
     const items = data.pieces.map((p) => ({ kind: DI_KINDS.includes(p.kind) ? p.kind : 'piece', title: String(p.title || '').trim().slice(0, 140), body: String(p.body || '').trim().slice(0, 20000),
       color: String(p.color || 'yellow'), backdrop: 'aged', visibility: 'public', status: 'published', image_svg: cleanSvg(p.image_svg),
       from_title: String(p.from_title || '').trim().slice(0, 140), passage: String(p.passage || '').trim().slice(0, 6000) })).filter((p) => p.body);
-    diList.innerHTML = `<ul class="admin-list">${items.map((p, i) => { const dup = p.title && have.has(p.title.toLowerCase()); const ex = dup ? byTitle.get(p.title.toLowerCase()) : null;
-      const addImg = ex && p.image_svg && ex.image_svg !== p.image_svg;
+    diList.innerHTML = `<ul class="admin-list">${items.map((p, i) => { const exT = p.title && have.has(p.title.toLowerCase()) ? byTitle.get(p.title.toLowerCase()) : null; const exB = exT ? null : byBody.get(nb(p.body)); const ex = exT || exB; const dup = !!ex;
+      const addImg = exT && p.image_svg && ex.image_svg !== p.image_svg;
       return `<li>
-      <label class="check"><input type="checkbox" data-di="${i}" ${dup ? '' : 'checked'}> <span class="what">${p.image_svg ? `<img class="import-art" src="${esc(svgUri(p.image_svg))}" alt="">` : ''}${esc(plain(p.title) || excerpt(p.body, 60))}<small>${esc(KINDS[p.kind].name)} · ${esc(p.color)} · ${p.body.split(/\s+/).length} words${p.image_svg ? ' · with picture' : ''}${dup ? ' · already on the site, unticked' : ''}</small></span></label>
+      <label class="check"><input type="checkbox" data-di="${i}" ${dup ? '' : 'checked'}> <span class="what">${p.image_svg ? `<img class="import-art" src="${esc(svgUri(p.image_svg))}" alt="">` : ''}${esc(plain(p.title) || excerpt(p.body, 60))}<small>${esc(KINDS[p.kind].name)} · ${esc(p.color)} · ${p.body.split(/\s+/).length} words${p.image_svg ? ' · with picture' : ''}${exT ? ' · already on the site, unticked' : exB ? ` · same words already on the site as “${esc(plain(exB.title) || 'untitled')}”, unticked` : ''}</small></span></label>
       ${addImg ? `<label class="check"><input type="checkbox" data-di-img="${i}" checked> <span class="what"><small>${ex.image_svg ? 'Replace' : 'Add'} the picture on the existing piece</small></span></label>` : ''}</li>`; }).join('')}</ul>
       <div class="actions"><button class="btn" type="button" id="di-post">Post ticked pieces</button></div>`;
     document.getElementById('di-post').onclick = async (e) => {
